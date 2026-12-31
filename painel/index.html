@@ -86,6 +86,8 @@ nav.tabs .n{position:absolute;top:2px;left:calc(50% + 6px);background:var(--acc)
 .sheet h2{font-size:26px}
 .close{position:absolute;top:12px;right:12px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--raise);font-size:18px}
 .banner{border:1px solid rgba(201,164,92,.5);background:var(--soft);border-radius:18px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px;font-size:14px}
+.pausa{border:1px solid var(--bad);color:var(--bad);border-radius:16px;padding:9px 12px;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px;background:repeating-linear-gradient(135deg,rgba(238,139,116,.14) 0 8px,rgba(238,139,116,.04) 8px 16px)}
+.pausa b{font-weight:600}
 .sug{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow-y:auto}
 @media (min-width:700px){.sheet{align-items:center}.sheet .pn{border-radius:26px}}
 @media (max-width:860px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.cols{grid-template-columns:minmax(0,1fr)}}
@@ -212,7 +214,7 @@ function pHoje() {
   ${banners()}
   ${novos.length ? `<button class="alert" data-act="vernovos"><span class="n">${novos.length}</span><span style="flex:1"><b>Pedido${novos.length > 1 ? 's' : ''} novo${novos.length > 1 ? 's' : ''} pelo site</b>Toque para confirmar</span><span aria-hidden="true">›</span></button>` : ''}
   ${kpis()}
-  <div class="cols"><div class="box"><h3>Seu dia</h3>${hj.length ? `<div class="tl">${hj.map(a => `<div class="ti"><div class="h">${a.hora}<small>${th(tm(a.hora) + a.dur)}</small></div>${cardAg(a)}</div>`).join('')}</div>` : `<div class="empty">${R.faixas(conf, R.HI()).length ? 'Nenhuma cliente marcada hoje.' : 'Hoje está fechado na sua agenda.'}</div>`}</div>
+  <div class="cols"><div class="box"><h3>Seu dia</h3>${hj.length || pausasDe(R.HI()).length ? `<div class="tl">${linhaDia(R.HI(), hj)}</div>` : `<div class="empty">${R.faixas(conf, R.HI()).length ? 'Nenhuma cliente marcada hoje.' : 'Hoje está fechado na sua agenda.'}</div>`}</div>
   <div class="stack"><div class="box"><h3>Hora de voltar</h3><p class="hint" style="margin-top:-6px">Manutenção ou retorno chegando. A mensagem já vai pronta.</p>${radar()}</div>
   <div class="box"><h3>Lista de espera</h3>${listaEspera()}</div></div></div>`;
 }
@@ -226,8 +228,15 @@ function pAgenda() {
     const dt = parse(d), fx = R.faixas(conf, d), l = doDia(d), pas = d < R.HI(), liv = fx.reduce((n, [x, y]) => n + tm(y) - tm(x), 0), oc = l.reduce((n, a) => n + a.dur, 0);
     return `<section class="wd ${d === R.HI() ? 'hoje' : ''}"><div class="dh"><span class="dd">${dt.getDate()}</span><span class="dw"><b>${d === R.HI() ? 'hoje' : DL[dt.getDay()]}</b><br>${fx.length ? fx.map(f => f.join('–')).join(' · ') : 'Sem atendimento'}${liv ? ' · ' + Math.min(100, Math.round(oc / liv * 100)) + '% ocupado' : ''}</span>
       ${pas ? '' : `<button class="sw2" role="switch" data-act="abre" data-d="${d}" aria-checked="${fx.length > 0}" aria-label="Atender ${DL[dt.getDay()]} ${dt.getDate()}"><span class="trk"></span>${fx.length ? 'Aberto' : 'Fechado'}</button>`}</div>
-      <div class="db">${l.length ? l.map(a => `<div class="ti"><div class="h">${a.hora}</div>${cardAg(a)}</div>`).join('') : '<p class="mute" style="font-size:14px">Sem clientes.</p>'}</div></section>`;
+      <div class="db">${linhaDia(d, l)}${!pas && fx.length ? `<button class="lnk" style="align-self:flex-start" data-act="pausa" data-d="${d}">Bloquear um horário</button>` : ''}</div></section>`;
   }).join('')}</div>`;
+}
+// clientes e pedaços bloqueados do dia, em ordem de horário
+function linhaDia(d, l) {
+  const it = l.map(a => ({ h: a.hora, html: cardAg(a) })).concat(pausasDe(d).map(p => ({ h: p.ini,
+    html: `<div class="pausa"><span><b>Bloqueado ${p.ini}–${p.fim}</b>${p.motivo ? ' · ' + esc(p.motivo) : ''}${p.dow != null ? ' · toda ' + DL[p.dow] : ''}</span><button class="x" data-act="rmpausa" data-id="${p.id}" aria-label="Desbloquear ${p.ini} às ${p.fim}">×</button></div>` })));
+  if (!it.length) return '<p class="mute" style="font-size:14px">Sem clientes.</p>';
+  return it.sort((x, y) => x.h.localeCompare(y.h)).map(x => `<div class="ti"><div class="h">${x.h}</div>${x.html}</div>`).join('');
 }
 function pClientes() {
   const q = busca.trim().toLowerCase(), qd = normTel(q);
@@ -329,6 +338,13 @@ function renderSheet() {
       : '<div class="empty">Não achei horário livre nos próximos 21 dias para essa duração. Abra mais horários na Agenda.</div>'}
       <button class="btn full" data-act="salvaremarcar" ${f.hora ? '' : 'disabled'}>${f.hora ? `Remarcar para ${esc(nomeDia(sel.d))}, ${f.hora}` : 'Escolha o horário'}</button>`;
     }
+  } else if (sheet.t === 'pausa') {
+    const f = sheet, dt = parse(f.d);
+    h = `<h2>Bloquear horário</h2><p class="hint">${esc(cap(nomeDia(f.d)))}. Esse pedaço some do site.</p>
+    <div class="g2"><label class="f">Das${selH(f.ini, 'data-pf="ini" aria-label="Início do bloqueio"')}</label><label class="f">Até${selH(f.fim, 'data-pf="fim" aria-label="Fim do bloqueio"')}</label></div>
+    <label class="f" for="pmot">Motivo (só você vê)<input id="pmot" type="text" maxlength="60" data-pf="motivo" value="${esc(f.motivo)}" placeholder="Almoço, médico…"></label>
+    <div class="chips"><button class="chip" data-act="prep" data-r="dia" aria-pressed="${f.rep === 'dia'}">Só este dia</button><button class="chip" data-act="prep" data-r="semana" aria-pressed="${f.rep === 'semana'}">Toda ${DL[dt.getDay()]}</button></div>
+    <button class="btn full" data-act="salvapausa">Bloquear</button>`;
   } else if (sheet.t === 'senha') {
     h = `<h2>Trocar senha</h2><p class="hint">Use pelo menos 8 caracteres.</p>
     <label class="f" for="s1">Senha nova<input id="s1" type="password" autocomplete="new-password" minlength="8"></label>
@@ -440,6 +456,20 @@ document.addEventListener('click', async e => {
     if (error) return R.toast('Não consegui remarcar.');
     Object.assign(a, novo, { lembrete: false }); sheet.feito = true; render();
   }
+  else if (A === 'pausa') { const fx = R.faixas(conf, D.d)[0] || ['12:00', '14:00']; sheet = { t: 'pausa', d: D.d, ini: fx[0], fim: th(Math.min(tm(fx[1]), tm(fx[0]) + 60)), motivo: '', rep: 'dia' }; renderSheet(); }
+  else if (A === 'prep') { sheet.rep = D.r; renderSheet(); }
+  else if (A === 'salvapausa') {
+    const f = sheet; if (tm(f.fim) <= tm(f.ini)) return R.toast('O fim precisa ser depois do início.');
+    const row = f.rep === 'dia' ? { data: f.d, ini: f.ini, fim: f.fim, motivo: f.motivo.trim() || null } : { dow: parse(f.d).getDay(), desde: f.d, ini: f.ini, fim: f.fim, motivo: f.motivo.trim() || null };
+    const { data, error } = await sb.from('pausas').insert(row).select().single();
+    if (error) return R.toast('Não consegui bloquear.');
+    pausas.push({ ...data, ini: data.ini.slice(0, 5), fim: data.fim.slice(0, 5) }); sheet = null; render(); R.toast('Horário bloqueado. Ele some do site.');
+  }
+  else if (A === 'rmpausa') {
+    const { error } = await sb.from('pausas').delete().eq('id', +D.id);
+    if (error) return R.toast('Não consegui desbloquear.');
+    pausas = pausas.filter(p => p.id !== +D.id); render(); R.toast('Horário liberado');
+  }
   else if (A === 'senha') { sheet = { t: 'senha' }; renderSheet(); }
   else if (A === 'salvasenha') {
     const a = $('s1').value, b2 = $('s2').value;
@@ -457,9 +487,12 @@ document.addEventListener('input', e => {
   else if (el.dataset.f === 'notas') { const c = C[+el.dataset.id]; c.notas = el.value; clearTimeout(notaT); notaT = setTimeout(() => sb.from('clientes').update({ notas: c.notas }).eq('id', c.id), 700); }
   else if (el.dataset.nf) { sheet[el.dataset.nf] = el.value; if (el.dataset.nf === 'q') { const p = el.selectionStart; renderSheet(); const n = $('nq'); if (n) { n.focus(); n.setSelectionRange(p, p); } } }
   else if (el.dataset.ef) sheet[el.dataset.ef] = el.value;
+  else if (el.dataset.pf === 'motivo') sheet.motivo = el.value;
 });
 document.addEventListener('change', async e => {
-  const el = e.target, k = el.dataset.ch; if (!k) return;
+  const el = e.target;
+  if (el.dataset.pf === 'ini' || el.dataset.pf === 'fim') { sheet[el.dataset.pf] = el.value; return; }
+  const k = el.dataset.ch; if (!k) return;
   if (el.dataset.nf === 'data') { sheet.data = el.value; sheet.hora = ''; renderSheet(); return; }
   if (k === 'fx') { const P = { ...conf.padrao }, fx = P[el.dataset.w].map(x => [...x]); fx[+el.dataset.i][+el.dataset.k] = el.value; P[el.dataset.w] = fx; await salvarConf({ padrao: P }); render(); }
   else if (k === 'conf') { const key = el.dataset.k, v = key === 'chave_pix' ? el.value : +el.value; await salvarConf({ [key]: v }); R.toast('Salvo'); render(); }
