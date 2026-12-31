@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Agenda Renata</title>
+<meta name="theme-color" content="#0F0D0C">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="/painel/manifest.webmanifest">
+<link rel="icon" href="/img/icon-192.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Agenda Renata">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Rubik:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/style.css">
+<style>
+body{min-height:100dvh}
+.app{max-width:1100px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(96px + env(safe-area-inset-bottom,0px))}
+.login{max-width:380px;margin:12vh auto 0;display:flex;flex-direction:column;gap:16px;padding:0 16px}
+.login img{width:96px;height:54px;object-fit:contain;align-self:center}
+.login h1{font-size:34px;text-align:center}
+.ph{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px;margin-bottom:16px}
+.ph h1{font-size:clamp(30px,6vw,40px)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--surf);border:1px solid var(--line);border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.kpi span{font-size:12px;color:var(--mute)}
+.kpi b{font-family:"Bodoni Moda",serif;font-size:28px;font-weight:500;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi.gd{background:linear-gradient(135deg,rgba(201,164,92,.22),rgba(201,164,92,.05));border-color:rgba(201,164,92,.5)}
+.kpi.gd b{color:var(--acc-txt)}
+.bar{height:5px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--acc)}
+.cols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
+.stack{display:flex;flex-direction:column;gap:16px}
+.alert{background:var(--acc);color:var(--acc-ink);border:0;border-radius:18px;padding:12px 14px;display:flex;align-items:center;gap:12px;text-align:left;width:100%;margin-bottom:16px}
+.alert b{display:block;font-size:15px}
+.alert .n{width:34px;height:34px;border-radius:50%;background:var(--acc-ink);color:var(--acc);display:grid;place-items:center;font-weight:600;flex:none}
+.tl{display:flex;flex-direction:column;gap:8px}
+.ti{display:grid;grid-template-columns:50px minmax(0,1fr);gap:10px;align-items:start}
+.ti .h{font-weight:500;font-size:14px;text-align:right;padding-top:11px;font-variant-numeric:tabular-nums;line-height:1.2}
+.ti .h small{display:block;color:var(--mute);font-weight:400;font-size:12px}
+.card{background:var(--raise);border:1px solid transparent;border-radius:16px;padding:11px 13px;display:flex;flex-direction:column;gap:6px;text-align:left;width:100%}
+.card.agora{border-color:var(--acc)}
+.card.feito,.card.faltou,.card.cancelado{opacity:.6}
+.card .who{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.card .who b{font-weight:600}
+.card p{font-size:13px;color:var(--mute)}
+.card .nt{color:var(--acc-txt);font-size:12px}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.ri{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center}
+.ri p{font-size:13px;color:var(--mute);line-height:1.35}
+.ri p b{color:var(--ink);font-size:15px;font-weight:600}
+.wk{display:flex;flex-direction:column;gap:12px}
+.wd{background:var(--surf);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.wd.hoje{border-color:var(--acc)}
+.wd .dh{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--bg2);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.wd .dh .dd{font-family:"Bodoni Moda",serif;font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
+.wd .dh .dw{font-size:13px;color:var(--mute);line-height:1.3;flex:1}
+.wd .dh .dw b{color:var(--ink);font-weight:500;text-transform:capitalize}
+.wd .db{padding:10px 14px 14px;display:flex;flex-direction:column;gap:8px}
+.crow{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;border:0;background:none;text-align:left;padding:10px;border-radius:14px;width:100%}
+.crow:hover,.crow[aria-current=true]{background:var(--raise)}
+.crow p{font-size:13px;color:var(--mute)}
+.crow p b{display:block;color:var(--ink);font-size:15px;font-weight:600}
+.stats3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stats3 div{background:var(--raise);border-radius:14px;padding:10px 12px}
+.stats3 span{font-size:12px;color:var(--mute);display:block}
+.stats3 b{font-family:"Bodoni Moda",serif;font-size:22px;font-weight:500}
+.hist div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.srow{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
+.srow:first-child{border-top:0}
+.fx{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.fx select{width:96px}
+.x{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--mute);flex:none}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.svrow{display:grid;grid-template-columns:minmax(0,1fr) 88px 96px auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.svrow input,.svrow select{padding:8px 10px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(21,17,14,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 0 calc(8px + env(safe-area-inset-bottom,0px))}
+nav.tabs button{border:0;background:none;color:var(--mute);font-size:12px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;min-height:52px;position:relative}
+nav.tabs button[aria-current=page]{color:var(--acc-txt)}
+nav.tabs .n{position:absolute;top:2px;left:calc(50% + 6px);background:var(--acc);color:var(--acc-ink);font-size:11px;border-radius:999px;padding:0 6px;font-weight:600}
+.fab{position:fixed;right:max(16px,calc(50% - 534px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:21;width:58px;height:58px;border-radius:50%;border:0;background:var(--acc);color:var(--acc-ink);font-size:30px;line-height:1;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.sheet{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet .bg{position:absolute;inset:0;background:rgba(8,6,5,.7)}
+.sheet .pn{position:relative;background:var(--surf);border:1px solid var(--line);border-radius:26px 26px 0 0;width:100%;max-width:560px;max-height:92dvh;overflow-y:auto;padding:20px 18px calc(22px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px}
+.sheet h2{font-size:26px}
+.close{position:absolute;top:12px;right:12px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--raise);font-size:18px}
+.banner{border:1px solid rgba(201,164,92,.5);background:var(--soft);border-radius:18px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px;font-size:14px}
+.sug{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow-y:auto}
+@media (min-width:700px){.sheet{align-items:center}.sheet .pn{border-radius:26px}}
+@media (max-width:860px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.cols{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:520px){.srow{grid-template-columns:minmax(0,1fr)}.g2{grid-template-columns:minmax(0,1fr)}.svrow{grid-template-columns:minmax(0,1fr) 78px 84px;}.svrow .sw2{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<div id="root"><div class="load">Carregando…</div></div>
+<div id="sheet"></div>
+<script src="/supabase.min.js"></script>
+<script src="/config.js"></script>
+<script src="/core.js"></script>
+<script>
+{
+const R = window.RR, sb = R.sb, { esc, brl, fdur, tm, th, iso, add, hoje, parse, diff, ddmm, nomeDia, cap, DS, DL, MS, ML, normTel, ftel, ini, primeiro } = R;
+const $ = id => document.getElementById(id);
+let SVC = [], S = {}, conf = null, ag = [], cli = [], esp = [], C = {};
+let tab = 'hoje', sem = 0, cliSel = null, busca = '', sheet = null, installEvt = null, user = null;
+const STL = { novo: 'Pedido novo', confirmado: 'Confirmado', feito: 'Concluído', faltou: 'Faltou', cancelado: 'Cancelado' };
+const vivo = a => a.status !== 'cancelado';
+const nomeSvcs = a => a.svcs.map(s => S[s] ? S[s].nome : s).join(' + ');
+
+/* ---------- dados ---------- */
+async function carregar() {
+  const d1 = iso(add(hoje(), -400)), d2 = iso(add(hoje(), 120));
+  const [s, c, a, k, e] = await Promise.all([
+    sb.from('servicos').select('*').order('ordem'),
+    sb.from('config').select('*').eq('id', 1).single(),
+    sb.from('agendamentos').select('*').gte('data', d1).lte('data', d2).order('data').order('hora'),
+    sb.from('clientes').select('*').order('nome'),
+    sb.from('espera').select('*').eq('atendido', false).order('criado')
+  ]);
+  const err = s.error || c.error || a.error || k.error || e.error; if (err) throw err;
+  SVC = s.data; S = Object.fromEntries(SVC.map(x => [x.id, x])); conf = c.data;
+  ag = a.data.map(x => ({ ...x, hora: x.hora.slice(0, 5) })); cli = k.data; C = Object.fromEntries(cli.map(x => [x.id, x])); esp = e.data;
+}
+const ocup = () => ag.filter(a => a.status !== 'cancelado' && a.status !== 'faltou').map(a => ({ data: a.data, hora: a.hora, dur: a.dur }));
+const doDia = d => ag.filter(a => a.data === d && vivo(a)).sort((x, y) => x.hora.localeCompare(y.hora));
+function retDe(c) {
+  const h = ag.filter(a => a.cliente_id === c.id);
+  return R.retornos(S, conf, h.filter(a => a.status === 'feito'), h.filter(a => a.data >= R.HI() && (a.status === 'novo' || a.status === 'confirmado')));
+}
+async function salvarConf(patch) {
+  Object.assign(conf, patch);
+  const { error } = await sb.from('config').update(patch).eq('id', 1);
+  if (error) R.toast('Não consegui salvar. Confira a internet.');
+}
+
+/* ---------- mensagens ---------- */
+function msgCliente(a, tipo) {
+  const n = primeiro(C[a.cliente_id]?.nome), quando = a.data === R.HI() ? 'hoje' : nomeDia(a.data) + ' (' + ddmm(a.data) + ')';
+  if (tipo === 'lembrete') return `Oi ${n}! Passando para lembrar do seu horário ${quando} às ${a.hora}: ${nomeSvcs(a)}. Até lá! Renata`;
+  if (tipo === 'recusa') return `Oi ${n}! Infelizmente não vou conseguir te atender ${quando} às ${a.hora}. Me diz outro dia que fica bom pra você?`;
+  return `Oi ${n}! Seu horário está confirmado: ${nomeSvcs(a)}, ${quando} às ${a.hora}. Qualquer imprevisto, me avisa por aqui. Renata`;
+}
+const waBtn = (tel, msg, lbl) => `<a class="btn wa sm" href="${R.wa(tel, msg)}" target="_blank" rel="noopener">${R.WAI}${lbl}</a>`;
+
+/* ---------- telas ---------- */
+function cardAg(a, comData) {
+  const c = C[a.cliente_id] || { nome: 'Cliente', tel: '' }, ini_ = tm(a.hora), fim = ini_ + a.dur, n = R.agoraMin();
+  const agora = a.data === R.HI() && ini_ <= n && n < fim && a.status === 'confirmado';
+  return `<button class="card ${a.status} ${agora ? 'agora' : ''}" data-act="abrir" data-id="${a.id}">
+    <span class="who"><b>${esc(c.nome)}</b><span class="tag ${a.status}">${agora ? 'Agora' : STL[a.status]}</span></span>
+    <p>${comData ? esc(cap(nomeDia(a.data))) + ' · ' + a.hora + ' · ' : ''}${esc(nomeSvcs(a))} · ${brl(a.valor)}</p>
+    ${c.notas ? `<span class="nt">${esc(c.notas)}</span>` : ''}${a.obs ? `<span class="nt">Obs.: ${esc(a.obs)}</span>` : ''}
+  </button>`;
+}
+function kpis() {
+  const hj = doDia(R.HI()).filter(a => a.status !== 'faltou'), mes = R.HI().slice(0, 7);
+  const fat = ag.filter(a => a.data.startsWith(mes) && a.status === 'feito').reduce((n, a) => n + +a.valor, 0);
+  const prev = ag.filter(a => a.data.startsWith(mes) && a.data >= R.HI() && (a.status === 'confirmado' || a.status === 'novo')).reduce((n, a) => n + +a.valor, 0);
+  let liv = 0, oc = 0; for (let i = 0; i < 7; i++) { const d = iso(add(hoje(), i)); liv += R.faixas(conf, d).reduce((n, [x, y]) => n + tm(y) - tm(x), 0); oc += doDia(d).filter(a => a.status !== 'faltou').reduce((n, a) => n + a.dur, 0); }
+  const fe = ag.filter(a => a.status === 'feito'), tk = fe.length ? fe.reduce((n, a) => n + +a.valor, 0) / fe.length : 0, meta = +conf.meta || 0;
+  return `<div class="kpis">
+    <div class="kpi"><span>Hoje</span><b>${hj.length}</b><span>atendimento${hj.length !== 1 ? 's' : ''} · ${brl(hj.reduce((n, a) => n + +a.valor, 0))}</span></div>
+    <div class="kpi gd"><span>Faturado em ${ML[hoje().getMonth()]}</span><b>${brl(fat)}</b>${meta ? `<div class="bar"><i style="width:${Math.min(100, Math.round(fat / meta * 100))}%"></i></div><span>+ ${brl(prev)} agendados · meta ${brl(meta)}</span>` : `<span>+ ${brl(prev)} agendados</span>`}</div>
+    <div class="kpi"><span>Próximos 7 dias</span><b>${liv ? Math.round(oc / liv * 100) : 0}%</b><span>da agenda ocupada</span></div>
+    <div class="kpi"><span>Ticket médio</span><b>${brl(Math.round(tk))}</b><span>por atendimento</span></div></div>`;
+}
+function radar() {
+  const it = []; cli.forEach(c => retDe(c).forEach(r => { if (!r.marcado && r.dias <= 7 && r.dias >= -21 && S[r.svc]) it.push({ c, r }); }));
+  it.sort((x, y) => x.r.dias - y.r.dias);
+  if (!it.length) return '<p class="mute" style="font-size:14px">Ninguém precisa voltar nos próximos 7 dias.</p>';
+  const dur = 30; let prox = null; for (let i = 0; i < 14 && !prox; i++) { const d = iso(add(hoje(), i)), h = R.horarios(conf, ocup(), d, dur); if (h.length) prox = { d, h: h[0] }; }
+  return it.slice(0, 8).map(({ c, r }) => {
+    const nm = primeiro(c.nome), txt = r.tipo === 'cil' ? (r.dias >= 0 ? `Oi ${nm}! A manutenção do seu ${S[r.tec].nome} vence dia ${ddmm(r.due)}.` : `Oi ${nm}! Já passou o prazo da manutenção do seu ${S[r.tec].nome}, mas ainda dá para avaliar.`) : `Oi ${nm}! Já faz um tempinho desde a sua última sobrancelha.`;
+    const msg = txt + (prox ? ` Tenho horário ${nomeDia(prox.d)} às ${prox.h}. Quer garantir?` : ' Quer marcar?');
+    return `<div class="ri"><span class="av" aria-hidden="true">${esc(ini(c.nome))}</span><p><b>${esc(c.nome)}</b><br>${esc(S[r.svc].nome)} · <span class="${r.dias < 0 ? 'bad' : ''}">${r.dias < 0 ? 'atrasada ' + (-r.dias) + ' d' : r.dias === 0 ? 'vence hoje' : 'vence em ' + r.dias + ' d'}</span></p>${waBtn(c.tel, msg, 'Chamar')}</div>`;
+  }).join('');
+}
+function listaEspera() {
+  if (!esp.length) return '<p class="mute" style="font-size:14px">Ninguém na lista de espera.</p>';
+  return esp.map(e => {
+    const s = S[e.svc], hs = s ? R.horarios(conf, ocup(), e.data, s.dur) : [];
+    const msg = `Oi ${primeiro(e.nome)}! Abriu uma vaga ${nomeDia(e.data)}${hs.length ? ' às ' + hs[0] : ''}${s ? ' para ' + s.nome.toLowerCase() : ''}. Quer ficar com ela?`;
+    return `<div class="ri"><span class="av" aria-hidden="true">${esc(ini(e.nome))}</span><p><b>${esc(e.nome)}</b><br>${s ? esc(s.nome) + ' · ' : ''}${esc(nomeDia(e.data))}${hs.length ? ` · <span class="ok">vaga às ${hs[0]}</span>` : ''}</p><span class="acts">${waBtn(e.tel, msg, 'Avisar')}<button class="x" data-act="espok" data-id="${e.id}" aria-label="Tirar ${esc(e.nome)} da lista">✓</button></span></div>`;
+  }).join('');
+}
+function banners() {
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent), stand = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  let h = '';
+  if (!stand && installEvt) h += `<div class="banner"><span>Instale o app no seu celular para abrir como um aplicativo.</span><button class="btn sm" data-act="instalar">Instalar</button></div>`;
+  else if (!stand && ios) h += `<div class="banner"><span>Para instalar no iPhone: toque em Compartilhar e depois em <b>Adicionar à Tela de Início</b>. É assim que as notificações funcionam no iPhone.</span></div>`;
+  if ('Notification' in window && Notification.permission === 'default' && (!ios || stand)) h += `<div class="banner"><span>Ative as notificações para saber na hora quando chegar um agendamento.</span><button class="btn sm" data-act="push">Ativar</button></div>`;
+  return h;
+}
+function pHoje() {
+  const h = new Date().getHours(), sd = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+  const novos = ag.filter(a => a.status === 'novo' && a.data >= R.HI());
+  const hj = doDia(R.HI());
+  return `<div class="ph"><div><p class="mute" style="font-size:14px;text-transform:capitalize">${DL[hoje().getDay()]}, ${hoje().getDate()} de ${ML[hoje().getMonth()]}</p><h1>${sd}, Renata</h1></div></div>
+  ${banners()}
+  ${novos.length ? `<button class="alert" data-act="vernovos"><span class="n">${novos.length}</span><span style="flex:1"><b>Pedido${novos.length > 1 ? 's' : ''} novo${novos.length > 1 ? 's' : ''} pelo site</b>Toque para confirmar</span><span aria-hidden="true">›</span></button>` : ''}
+  ${kpis()}
+  <div class="cols"><div class="box"><h3>Seu dia</h3>${hj.length ? `<div class="tl">${hj.map(a => `<div class="ti"><div class="h">${a.hora}<small>${th(tm(a.hora) + a.dur)}</small></div>${cardAg(a)}</div>`).join('')}</div>` : `<div class="empty">${R.faixas(conf, R.HI()).length ? 'Nenhuma cliente marcada hoje.' : 'Hoje está fechado na sua agenda.'}</div>`}</div>
+  <div class="stack"><div class="box"><h3>Hora de voltar</h3><p class="hint" style="margin-top:-6px">Manutenção ou retorno chegando. A mensagem já vai pronta.</p>${radar()}</div>
+  <div class="box"><h3>Lista de espera</h3>${listaEspera()}</div></div></div>`;
+}
+function pAgenda() {
+  const ini0 = add(hoje(), sem * 7), dias = Array.from({ length: 7 }, (_, i) => iso(add(ini0, i)));
+  const novos = ag.filter(a => a.status === 'novo' && a.data >= R.HI());
+  return `<div class="ph"><div><p class="mute" style="font-size:14px">${sem === 0 ? 'Próximos 7 dias' : ddmm(dias[0]) + ' a ' + ddmm(dias[6])}</p><h1>Agenda</h1></div>
+  <div class="acts"><button class="btn ghost sm" data-act="sem" data-n="-1" aria-label="Semana anterior">‹</button><button class="btn ghost sm" data-act="sem" data-n="0">Hoje</button><button class="btn ghost sm" data-act="sem" data-n="1" aria-label="Próxima semana">›</button></div></div>
+  ${sem === 0 && novos.length ? `<div class="box" style="margin-bottom:12px"><h3>Aguardando sua confirmação</h3><div class="tl">${novos.map(a => cardAg(a, true)).join('')}</div></div>` : ''}
+  <div class="wk">${dias.map(d => {
+    const dt = parse(d), fx = R.faixas(conf, d), l = doDia(d), pas = d < R.HI(), liv = fx.reduce((n, [x, y]) => n + tm(y) - tm(x), 0), oc = l.reduce((n, a) => n + a.dur, 0);
+    return `<section class="wd ${d === R.HI() ? 'hoje' : ''}"><div class="dh"><span class="dd">${dt.getDate()}</span><span class="dw"><b>${d === R.HI() ? 'hoje' : DL[dt.getDay()]}</b><br>${fx.length ? fx.map(f => f.join('–')).join(' · ') : 'Sem atendimento'}${liv ? ' · ' + Math.min(100, Math.round(oc / liv * 100)) + '% ocupado' : ''}</span>
+      ${pas ? '' : `<button class="sw2" role="switch" data-act="abre" data-d="${d}" aria-checked="${fx.length > 0}" aria-label="Atender ${DL[dt.getDay()]} ${dt.getDate()}"><span class="trk"></span>${fx.length ? 'Aberto' : 'Fechado'}</button>`}</div>
+      <div class="db">${l.length ? l.map(a => `<div class="ti"><div class="h">${a.hora}</div>${cardAg(a)}</div>`).join('') : '<p class="mute" style="font-size:14px">Sem clientes.</p>'}</div></section>`;
+  }).join('')}</div>`;
+}
+function pClientes() {
+  const q = busca.trim().toLowerCase(), qd = normTel(q);
+  const l = cli.filter(c => !q || c.nome.toLowerCase().includes(q) || (qd.length >= 3 && c.tel.includes(qd)));
+  const c = cliSel && C[cliSel];
+  let ficha = '';
+  if (c) {
+    const h = ag.filter(a => a.cliente_id === c.id).sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora)), fe = h.filter(a => a.status === 'feito');
+    ficha = `<div class="box"><div class="ri" style="grid-template-columns:52px minmax(0,1fr) auto"><span class="av" style="width:52px;height:52px;font-size:18px" aria-hidden="true">${esc(ini(c.nome))}</span><p><b style="font-size:19px">${esc(c.nome)}</b><br>${esc(ftel(c.tel))}</p>${waBtn(c.tel, 'Oi ' + primeiro(c.nome) + '!', 'WhatsApp')}</div>
+      <div class="stats3"><div><span>Visitas</span><b>${fe.length}</b></div><div><span>Total gasto</span><b>${brl(fe.reduce((n, a) => n + +a.valor, 0))}</b></div><div><span>Última</span><b>${fe.length ? ddmm(fe[0].data) : '–'}</b></div></div>
+      ${retDe(c).map(r => `<p style="font-size:15px">${r.tipo === 'cil' ? 'Manutenção ' + esc(S[r.tec]?.nome || '') : 'Retorno da sobrancelha'}: ${r.marcado ? `<span class="ok">marcada ${esc(nomeDia(r.marcado.data))}</span>` : `<b class="${r.dias < 0 ? 'bad' : 'gold'}">${r.dias < 0 ? 'atrasada desde ' + ddmm(r.due) : 'até ' + ddmm(r.due)}</b>`}</p>`).join('')}
+      <label class="f" for="notas">Anotações (curvatura, espessura, preferências)<textarea id="notas" data-f="notas" data-id="${c.id}">${esc(c.notas)}</textarea></label>
+      <div class="acts"><button class="btn sm" data-act="novo" data-c="${c.id}">Novo agendamento</button><button class="btn ghost sm" data-act="editcli" data-id="${c.id}">Editar nome ou telefone</button></div>
+      <div class="hist"><h3 style="font-size:18px;margin-bottom:6px">Histórico</h3>${h.map(a => `<div><span>${ddmm(a.data)}/${a.data.slice(2, 4)} · ${esc(nomeSvcs(a))}</span><span class="mute">${a.status === 'feito' ? brl(a.valor) : STL[a.status]}</span></div>`).join('') || '<p class="mute">Sem atendimentos ainda.</p>'}</div></div>`;
+  }
+  return `<div class="ph"><h1>Clientes</h1><span class="mute">${cli.length} no cadastro</span></div>
+  <div class="cols"><div class="box"><label class="f" for="busca">Buscar por nome ou telefone<input id="busca" type="text" data-f="busca" value="${esc(busca)}" autocomplete="off"></label>
+    <div>${l.slice(0, 80).map(x => `<button class="crow" data-act="ficha" data-id="${x.id}" aria-current="${x.id === cliSel}"><span class="av" aria-hidden="true">${esc(ini(x.nome))}</span><p><b>${esc(x.nome)}</b>${esc(ftel(x.tel))}</p></button>`).join('') || '<p class="mute">Nenhuma cliente encontrada.</p>'}</div></div>
+  ${ficha || '<div class="box"><p class="mute">Escolha uma cliente para ver a ficha.</p></div>'}</div>`;
+}
+const HOR = Array.from({ length: 37 }, (_, i) => th(360 + i * 30));
+const selH = (v, a) => `<select ${a}>${(HOR.includes(v) ? HOR : [v, ...HOR]).map(h => `<option ${h === v ? 'selected' : ''}>${h}</option>`).join('')}</select>`;
+function pAjustes() {
+  const P = conf.padrao || {};
+  const pushOk = 'Notification' in window && Notification.permission === 'granted';
+  return `<div class="ph"><h1>Ajustes</h1></div>${banners()}
+  <div class="cols"><div class="stack"><div class="box"><h3>Horários da semana</h3><p class="hint" style="margin-top:-6px">São os horários que as clientes veem. Para fechar ou abrir um dia específico, use a chave na Agenda.</p>
+    <div>${[1, 2, 3, 4, 5, 6, 0].map(w => { const fx = P[w] || []; return `<div class="srow"><button class="sw2" role="switch" data-act="wday" data-w="${w}" aria-checked="${fx.length > 0}"><span class="trk"></span><span style="text-transform:capitalize">${DL[w]}</span></button>
+      <div class="stack" style="gap:8px">${fx.length ? fx.map((f, i) => `<div class="fx">${selH(f[0], `aria-label="${DL[w]} início" data-ch="fx" data-w="${w}" data-i="${i}" data-k="0"`)}<span class="mute">até</span>${selH(f[1], `aria-label="${DL[w]} fim" data-ch="fx" data-w="${w}" data-i="${i}" data-k="1"`)}${fx.length > 1 ? `<button class="x" data-act="rmfx" data-w="${w}" data-i="${i}" aria-label="Remover faixa">×</button>` : ''}</div>`).join('') + (fx.length < 3 ? `<button class="lnk" data-act="addfx" data-w="${w}" style="align-self:flex-start">+ outra faixa</button>` : '') : '<span class="mute" style="padding-top:6px">Não atende</span>'}</div></div>`; }).join('')}</div></div>
+    <div class="box"><h3>Serviços e preços</h3><p class="hint" style="margin-top:-6px">Duração em minutos. Desligue o que não quer mostrar no site.</p>
+      <div>${SVC.map(s => `<div class="svrow"><span>${esc(s.nome)}<br><small class="mute">${esc(s.cat)}</small></span><label class="f" style="font-size:12px">R$<input type="number" min="0" step="1" value="${+s.preco}" data-ch="svc" data-id="${esc(s.id)}" data-k="preco"></label><label class="f" style="font-size:12px">Min<input type="number" min="5" step="5" value="${s.dur}" data-ch="svc" data-id="${esc(s.id)}" data-k="dur"></label><button class="sw2" role="switch" data-act="svcat" data-id="${esc(s.id)}" aria-checked="${s.ativo}" aria-label="Mostrar ${esc(s.nome)} no site"><span class="trk"></span></button></div>`).join('')}</div></div></div>
+  <div class="stack"><div class="box"><h3>Notificações</h3>
+      ${pushOk ? `<p class="ok">Ativadas neste celular.</p><button class="btn ghost sm" data-act="testepush" style="align-self:flex-start">Mandar notificação de teste</button>` : `<p class="hint">Você recebe um aviso quando chegar agendamento ou alguém entrar na lista de espera, e um resumo do dia às 7h.</p><button class="btn sm" data-act="push" style="align-self:flex-start">Ativar neste celular</button>`}</div>
+    <div class="box"><h3>Regras da agenda</h3><div class="g2">
+      <label class="f" for="buf">Intervalo entre clientes<select id="buf" data-ch="conf" data-k="buffer">${[0, 5, 10, 15, 20, 30].map(v => `<option value="${v}" ${conf.buffer == v ? 'selected' : ''}>${v} min</option>`).join('')}</select></label>
+      <label class="f" for="pas">Horários de quanto em quanto<select id="pas" data-ch="conf" data-k="passo">${[10, 15, 20, 30, 60].map(v => `<option value="${v}" ${conf.passo == v ? 'selected' : ''}>${v} min</option>`).join('')}</select></label>
+      <label class="f" for="ant">Antecedência mínima<select id="ant" data-ch="conf" data-k="antecedencia">${[0, 1, 2, 3, 4, 12, 24].map(v => `<option value="${v}" ${conf.antecedencia == v ? 'selected' : ''}>${v ? v + ' h' : 'nenhuma'}</option>`).join('')}</select></label>
+      <label class="f" for="rsob">Retorno da sobrancelha (dias)<input id="rsob" type="number" min="7" max="90" data-ch="conf" data-k="retorno_sob" value="${conf.retorno_sob}"></label>
+      <label class="f" for="meta">Meta do mês (R$)<input id="meta" type="number" min="0" step="50" data-ch="conf" data-k="meta" value="${+conf.meta}"></label></div></div>
+    <div class="box"><h3>Sinal pelo Pix</h3><p class="hint" style="margin-top:-6px">Opcional. A cliente vê o valor e a sua chave antes de confirmar.</p>
+      <button class="sw2" role="switch" data-act="sinal" aria-checked="${conf.sinal}"><span class="trk"></span>Pedir sinal</button>
+      ${conf.sinal ? `<div class="g2"><label class="f" for="vs">Valor (R$)<input id="vs" type="number" min="0" step="5" data-ch="conf" data-k="valor_sinal" value="${+conf.valor_sinal}"></label><label class="f" for="ch">Chave Pix<input id="ch" type="text" data-ch="conf" data-k="chave_pix" value="${esc(conf.chave_pix || '')}"></label></div>` : ''}</div>
+    <div class="box"><h3>Conta</h3><p class="hint">Entrou como ${esc(user?.email || '')}</p><p class="hint">Link para as clientes: <b>${esc(location.origin)}</b></p><div class="acts"><button class="btn ghost sm" data-act="copiar">Copiar link do site</button><button class="btn ghost sm" data-act="sair">Sair</button></div></div></div></div>`;
+}
+function renderApp() {
+  const novos = ag.filter(a => a.status === 'novo' && a.data >= R.HI()).length;
+  const T = [['hoje', 'Hoje', '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>'], ['agenda', 'Agenda', '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>'], ['clientes', 'Clientes', '<circle cx="12" cy="9" r="4"/><path d="M5 20c1.5-4 12.5-4 14 0"/>'], ['ajustes', 'Ajustes', '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>']];
+  $('root').innerHTML = `<main class="app">${{ hoje: pHoje, agenda: pAgenda, clientes: pClientes, ajustes: pAjustes }[tab]()}</main>
+  <button class="fab" data-act="novo" aria-label="Novo agendamento">+</button>
+  <nav class="tabs" aria-label="Menu">${T.map(([k, l, ic]) => `<button data-act="tab" data-t="${k}" ${tab === k ? 'aria-current="page"' : ''}><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${ic}</svg>${l}${k === 'hoje' && novos ? `<span class="n">${novos}</span>` : ''}</button>`).join('')}</nav>`;
+}
+
+/* ---------- janelas ---------- */
+function renderSheet() {
+  if (!sheet) { $('sheet').innerHTML = ''; return; }
+  let h = '';
+  if (sheet.t === 'ag') {
+    const a = ag.find(x => x.id === sheet.id); if (!a) { sheet = null; return renderSheet(); }
+    const c = C[a.cliente_id] || { nome: '', tel: '' }, fut = a.data >= R.HI();
+    h = `<h2>${esc(c.nome)}</h2><p><span class="tag ${a.status}">${STL[a.status]}</span></p>
+    <div class="card" style="cursor:default"><b style="font-size:17px">${esc(cap(nomeDia(a.data)))}, ${a.hora} às ${th(tm(a.hora) + a.dur)}</b><p>${esc(nomeSvcs(a))} · ${brl(a.valor)}</p>${a.obs ? `<span class="nt">Obs.: ${esc(a.obs)}</span>` : ''}${c.notas ? `<span class="nt">${esc(c.notas)}</span>` : ''}<p>${esc(ftel(c.tel))} · ${a.origem === 'site' ? 'Marcado pelo site' : 'Marcado por você'}</p></div>
+    <div class="acts">
+      ${a.status === 'novo' ? `<button class="btn" data-act="st" data-id="${a.id}" data-s="confirmado">Confirmar</button><button class="btn ghost" data-act="st" data-id="${a.id}" data-s="cancelado">Recusar</button>` : ''}
+      ${a.status === 'confirmado' ? `${waBtn(c.tel, msgCliente(a, a.data === R.HI() || diff(a.data, R.HI()) === 1 ? 'lembrete' : 'confirma'), a.data === R.HI() || diff(a.data, R.HI()) === 1 ? 'Mandar lembrete' : 'Mandar confirmação')}<button class="btn ghost sm" data-act="st" data-id="${a.id}" data-s="feito">Concluído</button><button class="btn ghost sm" data-act="st" data-id="${a.id}" data-s="faltou">Faltou</button>` : ''}
+      ${a.status === 'cancelado' && a.origem === 'site' ? waBtn(c.tel, msgCliente(a, 'recusa'), 'Avisar a cliente') : ''}
+      ${(a.status === 'feito' || a.status === 'faltou') ? `<button class="btn ghost sm" data-act="st" data-id="${a.id}" data-s="confirmado">Desfazer</button>` : ''}
+    </div>
+    ${a.status === 'confirmado' && fut ? `<button class="lnk bad" style="align-self:flex-start;color:var(--bad)" data-act="st" data-id="${a.id}" data-s="cancelado">Cancelar este horário</button>` : ''}
+    <button class="lnk" style="align-self:flex-start" data-act="ficha" data-id="${c.id}">Ver ficha da cliente</button>`;
+  } else if (sheet.t === 'novo') {
+    const f = sheet, dur = f.svcs.reduce((n, s) => n + (S[s]?.dur || 0), 0), val = f.svcs.reduce((n, s) => n + +(S[s]?.preco || 0), 0);
+    const hs = dur ? R.horarios(conf, ocup(), f.data, dur, true) : [];
+    const q = (f.q || '').toLowerCase(), sug = q.length >= 2 && !f.cid ? cli.filter(c => c.nome.toLowerCase().includes(q) || c.tel.includes(normTel(q))).slice(0, 6) : [];
+    h = `<h2>Novo agendamento</h2>
+    ${f.cid ? `<div class="ri"><span class="av">${esc(ini(C[f.cid].nome))}</span><p><b>${esc(C[f.cid].nome)}</b><br>${esc(ftel(C[f.cid].tel))}</p><button class="lnk" data-act="ncli">Trocar</button></div>` : `
+      <label class="f" for="nq">Cliente (busque pelo nome ou telefone)<input id="nq" type="text" data-nf="q" value="${esc(f.q || '')}" autocomplete="off"></label>
+      ${sug.length ? `<div class="sug">${sug.map(c => `<button class="crow" data-act="pegacli" data-id="${c.id}"><span class="av">${esc(ini(c.nome))}</span><p><b>${esc(c.nome)}</b>${esc(ftel(c.tel))}</p></button>`).join('')}</div>` : ''}
+      <label class="f" for="ntel">WhatsApp (se for cliente nova)<input id="ntel" type="tel" inputmode="tel" data-nf="tel" value="${esc(f.tel || '')}"></label>`}
+    <div><p class="hint" style="margin-bottom:8px">Serviços</p><div class="chips">${SVC.map(s => `<button class="chip" data-act="nsvc" data-s="${esc(s.id)}" aria-pressed="${f.svcs.includes(s.id)}">${esc(s.nome)}</button>`).join('')}</div></div>
+    <div class="g2"><label class="f" for="ndata">Dia<input id="ndata" type="date" data-nf="data" value="${f.data}"></label>
+    <label class="f" for="nhora">Horário${hs.length ? '' : ' (dia sem vaga, digite)'}<input id="nhora" type="text" inputmode="numeric" placeholder="19:00" data-nf="hora" value="${esc(f.hora || '')}" list="hlist"><datalist id="hlist">${hs.map(x => `<option value="${x}">`).join('')}</datalist></label></div>
+    ${hs.length ? `<div class="hours">${hs.slice(0, 24).map(x => `<button class="hr" data-act="nhora" data-h="${x}" aria-pressed="${f.hora === x}">${x}</button>`).join('')}</div>` : ''}
+    <label class="f" for="nobs">Observação<input id="nobs" type="text" data-nf="obs" value="${esc(f.obs || '')}"></label>
+    <button class="btn full" data-act="salvanovo">Salvar${dur ? ' · ' + fdur(dur) + ' · ' + brl(val) : ''}</button>`;
+  } else if (sheet.t === 'editcli') {
+    const c = C[sheet.id];
+    h = `<h2>Editar cliente</h2><label class="f" for="en">Nome<input id="en" type="text" data-ef="nome" value="${esc(sheet.nome ?? c.nome)}"></label><label class="f" for="et">WhatsApp<input id="et" type="tel" data-ef="tel" value="${esc(sheet.tel ?? c.tel)}"></label><button class="btn full" data-act="salvacli">Salvar</button>`;
+  }
+  $('sheet').innerHTML = `<div class="sheet"><div class="bg" data-act="fecha"></div><div class="pn" role="dialog" aria-modal="true">${h}<button class="close" data-act="fecha" aria-label="Fechar">✕</button></div></div>`;
+}
+const render = () => { renderApp(); renderSheet(); };
+
+/* ---------- notificações ---------- */
+const b64 = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...r].map(c => c.charCodeAt(0))); };
+async function chaveVapid() {
+  let { data } = await sb.rpc('vapid_publica');
+  if (!data) { await sb.functions.invoke('notify', { body: { tipo: 'iniciar' } }); ({ data } = await sb.rpc('vapid_publica')); }
+  if (!data) throw new Error('sem chave');
+  return data;
+}
+async function ativarPush() {
+  try {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) { R.toast('Este navegador não aceita notificações. No iPhone, instale o app na Tela de Início primeiro.'); return; }
+    const perm = await Notification.requestPermission(); if (perm !== 'granted') { R.toast('Notificações bloqueadas. Libere nas configurações do celular.'); render(); return; }
+    const reg = await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(await chaveVapid()) });
+    const j = sub.toJSON();
+    const { error } = await sb.from('push_subs').upsert({ endpoint: j.endpoint, sub: j, aparelho: navigator.userAgent.slice(0, 120) }, { onConflict: 'endpoint' });
+    if (error) throw error;
+    R.toast('Notificações ativadas neste celular'); render();
+  } catch (e) { console.error(e); R.toast('Não consegui ativar as notificações.'); }
+}
+async function testePush() {
+  const { error } = await sb.functions.invoke('notify', { body: { tipo: 'teste' } });
+  R.toast(error ? 'Falhou o teste de notificação.' : 'Enviado! Deve chegar em alguns segundos.');
+}
+
+/* ---------- ações ---------- */
+async function setStatus(id, st) {
+  const a = ag.find(x => x.id === id), antes = a.status; a.status = st; render();
+  const { error } = await sb.from('agendamentos').update({ status: st }).eq('id', id);
+  if (error) { a.status = antes; render(); R.toast('Não consegui salvar.'); return; }
+  R.toast(st === 'confirmado' ? 'Confirmado. Agora mande a confirmação no WhatsApp.' : st === 'feito' ? 'Atendimento concluído' : st === 'cancelado' ? 'Horário liberado' : 'Atualizado');
+}
+async function salvarNovo() {
+  const f = sheet;
+  if (!f.svcs.length) return R.toast('Escolha pelo menos um serviço');
+  if (!/^\d{1,2}:\d{2}$/.test(f.hora || '')) return R.toast('Digite o horário no formato 19:00');
+  const hora = th(tm(f.hora.padStart(5, '0')));
+  let cid = f.cid;
+  if (!cid) {
+    const nome = (f.q || '').trim(), tel = normTel(f.tel);
+    if (!nome || tel.length < 10) return R.toast('Digite o nome e o WhatsApp com DDD');
+    const ex = cli.find(c => c.tel === tel);
+    if (ex) cid = ex.id; else { const { data, error } = await sb.from('clientes').insert({ nome, tel }).select().single(); if (error) return R.toast('Não consegui criar a cliente.'); cli.push(data); C[data.id] = data; cid = data.id; }
+  }
+  const dur = f.svcs.reduce((n, s) => n + S[s].dur, 0), valor = f.svcs.reduce((n, s) => n + +S[s].preco, 0);
+  const { data, error } = await sb.from('agendamentos').insert({ cliente_id: cid, data: f.data, hora, dur, svcs: f.svcs, valor, status: f.data < R.HI() ? 'feito' : 'confirmado', obs: f.obs || null, origem: 'painel' }).select().single();
+  if (error) return R.toast('Não consegui salvar o agendamento.');
+  ag.push({ ...data, hora: data.hora.slice(0, 5) }); sheet = { t: 'ag', id: data.id }; render(); R.toast('Agendamento salvo');
+}
+let notaT;
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]'); if (!el) return; const A = el.dataset.act, D = el.dataset;
+  if (A === 'tab') { tab = D.t; sheet = null; render(); scrollTo({ top: 0 }); }
+  else if (A === 'vernovos') { tab = 'agenda'; sem = 0; render(); scrollTo({ top: 0 }); }
+  else if (A === 'abrir') { sheet = { t: 'ag', id: +D.id }; renderSheet(); }
+  else if (A === 'fecha') { sheet = null; renderSheet(); }
+  else if (A === 'st') setStatus(+D.id, D.s);
+  else if (A === 'sem') { sem = D.n === '0' ? 0 : sem + +D.n; render(); }
+  else if (A === 'abre') {
+    const d = D.d, bl = { ...(conf.bloqueios || {}) }, ex = { ...(conf.extras || {}) };
+    if (R.faixas(conf, d).length) { bl[d] = true; delete ex[d]; await salvarConf({ bloqueios: bl, extras: ex }); R.toast('Dia fechado. Ele some do site.'); }
+    else { delete bl[d]; if (!R.faixas({ ...conf, bloqueios: bl, extras: ex }, d).length) ex[d] = [['09:00', '18:00']]; await salvarConf({ bloqueios: bl, extras: ex }); R.toast(ex[d] ? 'Dia aberto das 09:00 às 18:00' : 'Dia aberto no site'); }
+    render();
+  }
+  else if (A === 'ficha') { cliSel = +D.id; tab = 'clientes'; sheet = null; render(); scrollTo({ top: 0 }); }
+  else if (A === 'novo') { sheet = { t: 'novo', cid: D.c ? +D.c : null, svcs: [], data: R.HI(), hora: '', q: '', tel: '', obs: '' }; renderSheet(); }
+  else if (A === 'pegacli') { sheet.cid = +D.id; renderSheet(); }
+  else if (A === 'ncli') { sheet.cid = null; renderSheet(); }
+  else if (A === 'nsvc') { const s = D.s; sheet.svcs = sheet.svcs.includes(s) ? sheet.svcs.filter(x => x !== s) : [...sheet.svcs, s]; renderSheet(); }
+  else if (A === 'nhora') { sheet.hora = D.h; renderSheet(); }
+  else if (A === 'salvanovo') salvarNovo();
+  else if (A === 'editcli') { sheet = { t: 'editcli', id: +D.id }; renderSheet(); }
+  else if (A === 'salvacli') {
+    const c = C[sheet.id], nome = (sheet.nome ?? c.nome).trim(), tel = normTel(sheet.tel ?? c.tel);
+    if (!nome || tel.length < 10) return R.toast('Nome e WhatsApp com DDD');
+    const { error } = await sb.from('clientes').update({ nome, tel }).eq('id', c.id);
+    if (error) return R.toast(/duplicate/.test(error.message) ? 'Já existe outra cliente com esse telefone.' : 'Não consegui salvar.');
+    Object.assign(c, { nome, tel }); sheet = null; render();
+  }
+  else if (A === 'espok') { await sb.from('espera').update({ atendido: true }).eq('id', +D.id); esp = esp.filter(x => x.id !== +D.id); render(); }
+  else if (A === 'wday') { const P = { ...conf.padrao }; P[D.w] = (P[D.w] || []).length ? [] : [['09:00', '18:00']]; await salvarConf({ padrao: P }); render(); }
+  else if (A === 'addfx') { const P = { ...conf.padrao }, fx = [...P[D.w]], u = fx[fx.length - 1][1]; fx.push([u, th(Math.min(1410, tm(u) + 120))]); P[D.w] = fx; await salvarConf({ padrao: P }); render(); }
+  else if (A === 'rmfx') { const P = { ...conf.padrao }, fx = [...P[D.w]]; fx.splice(+D.i, 1); P[D.w] = fx; await salvarConf({ padrao: P }); render(); }
+  else if (A === 'sinal') { await salvarConf({ sinal: !conf.sinal }); render(); }
+  else if (A === 'svcat') { const s = S[D.id]; s.ativo = !s.ativo; await sb.from('servicos').update({ ativo: s.ativo }).eq('id', s.id); render(); }
+  else if (A === 'push') ativarPush();
+  else if (A === 'testepush') testePush();
+  else if (A === 'instalar') { if (installEvt) { installEvt.prompt(); installEvt = null; render(); } }
+  else if (A === 'copiar') { try { await navigator.clipboard.writeText(location.origin); R.toast('Link copiado'); } catch (_) { R.toast(location.origin); } }
+  else if (A === 'sair') { await sb.auth.signOut(); location.reload(); }
+});
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset.f === 'busca') { busca = el.value; const p = el.selectionStart; renderApp(); const n = $('busca'); n.focus(); n.setSelectionRange(p, p); }
+  else if (el.dataset.f === 'notas') { const c = C[+el.dataset.id]; c.notas = el.value; clearTimeout(notaT); notaT = setTimeout(() => sb.from('clientes').update({ notas: c.notas }).eq('id', c.id), 700); }
+  else if (el.dataset.nf) { sheet[el.dataset.nf] = el.value; if (el.dataset.nf === 'q') { const p = el.selectionStart; renderSheet(); const n = $('nq'); if (n) { n.focus(); n.setSelectionRange(p, p); } } }
+  else if (el.dataset.ef) sheet[el.dataset.ef] = el.value;
+});
+document.addEventListener('change', async e => {
+  const el = e.target, k = el.dataset.ch; if (!k) return;
+  if (el.dataset.nf === 'data') { sheet.data = el.value; sheet.hora = ''; renderSheet(); return; }
+  if (k === 'fx') { const P = { ...conf.padrao }, fx = P[el.dataset.w].map(x => [...x]); fx[+el.dataset.i][+el.dataset.k] = el.value; P[el.dataset.w] = fx; await salvarConf({ padrao: P }); render(); }
+  else if (k === 'conf') { const key = el.dataset.k, v = key === 'chave_pix' ? el.value : +el.value; await salvarConf({ [key]: v }); R.toast('Salvo'); render(); }
+  else if (k === 'svc') { const s = S[el.dataset.id], v = +el.value; if (!(v >= 0)) return; s[el.dataset.k] = v; const { error } = await sb.from('servicos').update({ [el.dataset.k]: v }).eq('id', s.id); R.toast(error ? 'Não consegui salvar.' : 'Salvo'); }
+});
+document.addEventListener('change', e => { if (e.target.dataset.nf === 'data') { sheet.data = e.target.value; sheet.hora = ''; renderSheet(); } });
+
+/* ---------- login e início ---------- */
+function telaLogin(msg) {
+  $('root').innerHTML = `<form class="login" id="lf"><img src="/img/mono.png" alt="Renata Reis Beauty"><h1>Agenda Renata</h1>
+  <label class="f" for="le">E-mail<input id="le" type="email" autocomplete="username" required></label>
+  <label class="f" for="lp">Senha<input id="lp" type="password" autocomplete="current-password" required></label>
+  ${msg ? `<p class="bad" style="font-size:14px">${esc(msg)}</p>` : ''}<button class="btn full" type="submit">Entrar</button></form>`;
+  $('lf').addEventListener('submit', async ev => {
+    ev.preventDefault(); const { error } = await sb.auth.signInWithPassword({ email: $('le').value.trim(), password: $('lp').value });
+    if (error) telaLogin('E-mail ou senha incorretos.'); else iniciar();
+  });
+}
+async function iniciar() {
+  const { data } = await sb.auth.getSession(); user = data.session?.user || null;
+  if (!user) return telaLogin();
+  try { await carregar(); } catch (e) { console.error(e); $('root').innerHTML = '<div class="load">Não consegui carregar. Confira a internet e abra de novo.</div>'; return; }
+  const q = new URLSearchParams(location.search); if (q.get('ag')) sheet = { t: 'ag', id: +q.get('ag') };
+  render();
+  sb.channel('mudancas').on('postgres_changes', { event: '*', schema: 'public', table: 'agendamentos' }, async p => {
+    await carregar().catch(() => {}); render();
+    if (p.eventType === 'INSERT' && p.new.origem === 'site') R.toast('Novo pedido pelo site', ['Ver', 'vernovos']);
+  }).on('postgres_changes', { event: '*', schema: 'public', table: 'espera' }, async () => { await carregar().catch(() => {}); render(); }).subscribe();
+  document.addEventListener('visibilitychange', async () => { if (!document.hidden) { await carregar().catch(() => {}); render(); } });
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/painel/sw.js', { scope: '/painel/' });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (user) render(); });
+iniciar();
+}
+</script>
+</body>
+</html>
