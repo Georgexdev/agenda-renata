@@ -92,6 +92,11 @@ nav.tabs .n{position:absolute;top:2px;left:calc(50% + 6px);background:var(--acc)
 .split{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--raise)}
 .lg{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mute)}.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .pays{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.fotos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.foto{position:relative;aspect-ratio:3/4;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--raise);padding:0}
+.foto img{width:100%;height:100%;object-fit:cover}
+.foto span{position:absolute;left:6px;bottom:6px;font-size:11px;background:rgba(15,13,12,.85);border-radius:999px;padding:2px 8px;color:var(--ink)}
+label.btn input[type=file]{display:none}
 .pausa{border:1px solid var(--bad);color:var(--bad);border-radius:16px;padding:9px 12px;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px;background:repeating-linear-gradient(135deg,rgba(238,139,116,.14) 0 8px,rgba(238,139,116,.04) 8px 16px)}
 .pausa b{font-weight:600}
 .sug{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow-y:auto}
@@ -256,6 +261,8 @@ function pClientes() {
       ${retDe(c).map(r => `<p style="font-size:15px">${r.tipo === 'cil' ? 'Manutenção ' + esc(S[r.tec]?.nome || '') : 'Retorno da sobrancelha'}: ${r.marcado ? `<span class="ok">marcada ${esc(nomeDia(r.marcado.data))}</span>` : `<b class="${r.dias < 0 ? 'bad' : 'gold'}">${r.dias < 0 ? 'atrasada desde ' + ddmm(r.due) : 'até ' + ddmm(r.due)}</b>`}</p>`).join('')}
       <label class="f" for="notas">Anotações (curvatura, espessura, preferências)<textarea id="notas" data-f="notas" data-id="${c.id}">${esc(c.notas)}</textarea></label>
       <div class="acts"><button class="btn sm" data-act="novo" data-c="${c.id}">Novo agendamento</button><button class="btn ghost sm" data-act="editcli" data-id="${c.id}">Editar nome ou telefone</button></div>
+      <div class="stack" style="gap:10px"><div class="ph" style="margin:0;align-items:center"><h3 style="font-size:18px">Fotos</h3><span class="acts"><label class="btn ghost sm">+ Antes<input type="file" accept="image/*" data-up="antes" data-c="${c.id}"></label><label class="btn ghost sm">+ Depois<input type="file" accept="image/*" data-up="depois" data-c="${c.id}"></label></span></div>
+        ${(() => { const l = fotos.filter(f => f.cliente_id === c.id); return l.length ? fotoGrid(l) : '<p class="mute" style="font-size:14px">Nenhuma foto ainda. Elas ficam guardadas só aqui no painel.</p>'; })()}</div>
       <div class="hist"><h3 style="font-size:18px;margin-bottom:6px">Histórico</h3>${h.map(a => `<div><span>${ddmm(a.data)}/${a.data.slice(2, 4)} · ${esc(nomeSvcs(a))}</span><span class="mute">${a.status === 'feito' ? brl(val(a)) : STL[a.status]}</span></div>`).join('') || '<p class="mute">Sem atendimentos ainda.</p>'}</div></div>`;
   }
   return `<div class="ph"><h1>Clientes</h1><span class="mute">${cli.length} no cadastro</span></div>
@@ -263,6 +270,38 @@ function pClientes() {
     <div>${l.slice(0, 80).map(x => `<button class="crow" data-act="ficha" data-id="${x.id}" aria-current="${x.id === cliSel}"><span class="av" aria-hidden="true">${esc(ini(x.nome))}</span><p><b>${esc(x.nome)}</b>${esc(ftel(x.tel))}</p></button>`).join('') || '<p class="mute">Nenhuma cliente encontrada.</p>'}</div></div>
   ${ficha || '<div class="box"><p class="mute">Escolha uma cliente para ver a ficha.</p></div>'}</div>`;
 }
+/* ---------- fotos (bucket privado "fotos") ---------- */
+const urlFoto = {};
+// diminui a foto antes de subir: no máximo 1280 px, JPEG. Economiza o espaço grátis (1 GB).
+function reduzir(file, max = 1280) {
+  return new Promise((ok, no) => {
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => b ? ok(b) : no(new Error('foto')), 'image/jpeg', .85); };
+    im.onerror = () => { URL.revokeObjectURL(u); no(new Error('foto')); }; im.src = u;
+  });
+}
+async function subirFoto(file, cid, tipo, agId) {
+  try {
+    R.toast('Enviando foto…');
+    const blob = await reduzir(file), path = `${cid}/${Date.now()}-${tipo}.jpg`;
+    const up = await sb.storage.from('fotos').upload(path, blob, { contentType: 'image/jpeg' }); if (up.error) throw up.error;
+    const { data, error } = await sb.from('fotos').insert({ cliente_id: cid, agendamento_id: agId || null, tipo, path }).select().single(); if (error) throw error;
+    fotos.unshift(data); render(); R.toast('Foto salva na ficha');
+  } catch (e) { console.error(e); R.toast('Não consegui enviar a foto.'); }
+}
+async function hidratarFotos() {
+  const imgs = [...document.querySelectorAll('img[data-path]')], falta = [...new Set(imgs.map(i => i.dataset.path).filter(p => !urlFoto[p]))];
+  if (falta.length) { const { data } = await sb.storage.from('fotos').createSignedUrls(falta, 3600); (data || []).forEach(d => { if (d.signedUrl) urlFoto[d.path] = d.signedUrl; }); }
+  imgs.forEach(i => { if (urlFoto[i.dataset.path] && !i.src) i.src = urlFoto[i.dataset.path]; });
+}
+// fotos que vão para o site ficam no bucket público "site"
+async function subirSite(blob, pasta = 'galeria') {
+  const path = `${pasta}/${Date.now()}.jpg`, up = await sb.storage.from('site').upload(path, blob, { contentType: 'image/jpeg' });
+  if (up.error) { R.toast('Não consegui enviar a foto para o site.'); return null; }
+  return sb.storage.from('site').getPublicUrl(path).data.publicUrl;
+}
+const fotoGrid = l => `<div class="fotos">${l.map(f => `<button class="foto" data-act="verfoto" data-id="${f.id}"><img data-path="${esc(f.path)}" alt="Foto ${f.tipo} de ${ddmm(f.criado.slice(0, 10))}"><span>${f.tipo === 'antes' ? 'Antes' : 'Depois'} · ${ddmm(f.criado.slice(0, 10))}</span></button>`).join('')}</div>`;
 /* ---------- dinheiro ---------- */
 const PAG = { pix: 'Pix', dinheiro: 'Dinheiro', cartao: 'Cartão', misto: 'Misto' };
 const PAGC = { pix: 'var(--acc)', dinheiro: '#8A6428', cartao: 'var(--mute)', misto: '#5E7A66', '': 'var(--line)' };
@@ -379,6 +418,7 @@ function renderApp() {
   $('root').innerHTML = `<main class="app">${{ hoje: pHoje, agenda: pAgenda, clientes: pClientes, dinheiro: pDinheiro, ajustes: pAjustes }[tab]()}</main>
   <button class="fab" data-act="novo" aria-label="Novo agendamento">+</button>
   <nav class="tabs" aria-label="Menu">${T.map(([k, l, ic]) => `<button data-act="tab" data-t="${k}" ${tab === k ? 'aria-current="page"' : ''}><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${ic}</svg>${l}${k === 'hoje' && novos ? `<span class="n">${novos}</span>` : ''}</button>`).join('')}</nav>`;
+  hidratarFotos();
 }
 
 /* ---------- janelas ---------- */
@@ -446,6 +486,8 @@ function renderSheet() {
     <label class="f" for="cgor">Gorjeta (R$)<input id="cgor" type="number" min="0" step="1" inputmode="decimal" data-cf="gorjeta" value="${f.gorjeta}"></label></div>
     <p class="hint">Preço da tabela: ${brl(a.valor)}. Mude o valor se deu desconto.</p>
     ${sinal ? `<button class="sw2" role="switch" data-act="csinal" aria-checked="${f.sinalPago}"><span class="trk"></span>Ela já pagou o sinal de ${brl(sinal)}</button>` : ''}
+    <div class="acts"><label class="btn ghost sm">Foto de antes<input type="file" accept="image/*" data-up="antes" data-c="${a.cliente_id}" data-ag="${a.id}"></label><label class="btn ghost sm">Foto do resultado<input type="file" accept="image/*" data-up="depois" data-c="${a.cliente_id}" data-ag="${a.id}"></label></div>
+    ${(() => { const l = fotos.filter(x => x.agendamento_id === a.id); return l.length ? fotoGrid(l) : ''; })()}
     <div class="card" style="cursor:default;flex-direction:row;justify-content:space-between"><span class="mute">Recebe agora</span><b id="cagora">${brl(agora)}</b></div>
     <button class="btn full" data-act="salvaconcluir">Concluir e salvar</button>`;
   } else if (sheet.t === 'relatorio') {
@@ -455,6 +497,12 @@ function renderSheet() {
     <div class="ph" style="margin:0;align-items:center"><button class="btn ghost sm" data-act="reloff" data-n="-1" aria-label="Período anterior">‹</button><b style="text-transform:capitalize">${esc(P.titulo)}</b><button class="btn ghost sm" data-act="reloff" data-n="1" aria-label="Próximo período" ${sheet.off >= 0 ? 'disabled' : ''}>›</button></div>
     <canvas id="relc" width="1080" height="1920" style="width:100%;max-width:340px;align-self:center;border-radius:16px;border:1px solid var(--line)" role="img" aria-label="Prévia do relatório ${esc(P.titulo)}"></canvas>
     <div class="acts">${pode ? '<button class="btn" data-act="relshare">Compartilhar</button>' : ''}<button class="btn ${pode ? 'ghost' : ''}" data-act="reldown">Baixar imagem</button></div>`;
+  } else if (sheet.t === 'foto') {
+    const f = fotos.find(x => x.id === sheet.id); if (!f) { sheet = null; return renderSheet(); }
+    const c = C[f.cliente_id] || { nome: '' };
+    h = `<h2>${esc(c.nome)}</h2><p class="mute">${f.tipo === 'antes' ? 'Antes' : 'Depois'} · ${ddmm(f.criado.slice(0, 10))}/${f.criado.slice(2, 4)}</p>
+    <img data-path="${esc(f.path)}" alt="Foto ${f.tipo}" style="width:100%;border-radius:16px;background:var(--raise);min-height:200px;object-fit:contain">
+    <div class="acts"><button class="btn sm" data-act="fotosite" data-id="${f.id}">Usar na galeria do site</button><button class="btn ghost sm" style="color:var(--bad);border-color:var(--bad)" data-act="rmfoto" data-id="${f.id}">Apagar foto</button></div>`;
   } else if (sheet.t === 'despesa') {
     h = `<h2>Lançar gasto</h2>
     <label class="f" for="dd">Descrição<input id="dd" type="text" maxlength="80" data-df="descricao" value="${esc(sheet.descricao)}" placeholder="Henna, cola, fios…"></label>
@@ -472,6 +520,7 @@ function renderSheet() {
   }
   $('sheet').innerHTML = `<div class="sheet"><div class="bg" data-act="fecha"></div><div class="pn" role="dialog" aria-modal="true">${h}<button class="close" data-act="fecha" aria-label="Fechar">✕</button></div></div>`;
   if (sheet.t === 'relatorio') desenharRelatorio();
+  hidratarFotos();
 }
 const render = () => { renderApp(); renderSheet(); };
 
@@ -525,6 +574,8 @@ async function salvarNovo() {
   ag.push({ ...data, hora: data.hora.slice(0, 5) }); sheet = { t: 'ag', id: data.id }; render(); R.toast('Agendamento salvo');
 }
 let notaT;
+// pede um segundo toque antes de apagar (sem janelas do navegador)
+function confirmar2(el, msg) { if (el.dataset.ok === '1') return true; el.dataset.ok = '1'; const t = el.textContent; el.textContent = msg; setTimeout(() => { el.dataset.ok = ''; el.textContent = t; }, 3000); return false; }
 document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]'); if (!el) return; const A = el.dataset.act, D = el.dataset;
   if (A === 'tab') { tab = D.t; sheet = null; render(); scrollTo({ top: 0 }); }
@@ -602,6 +653,20 @@ document.addEventListener('click', async e => {
   else if (A === 'reloff') { sheet.off = Math.min(0, sheet.off + +D.n); renderSheet(); }
   else if (A === 'relshare') exportarRelatorio(true);
   else if (A === 'reldown') exportarRelatorio(false);
+  else if (A === 'verfoto') { sheet = { t: 'foto', id: +D.id }; renderSheet(); }
+  else if (A === 'rmfoto') {
+    if (!confirmar2(el, 'Toque de novo para apagar')) return;
+    const f = fotos.find(x => x.id === +D.id);
+    await sb.storage.from('fotos').remove([f.path]);
+    const { error } = await sb.from('fotos').delete().eq('id', f.id); if (error) return R.toast('Não consegui apagar.');
+    fotos = fotos.filter(x => x.id !== f.id); sheet = null; render(); R.toast('Foto apagada');
+  }
+  else if (A === 'fotosite') {
+    const f = fotos.find(x => x.id === +D.id);
+    const dl = await sb.storage.from('fotos').download(f.path); if (dl.error) return R.toast('Não consegui copiar a foto.');
+    const u = await subirSite(dl.data); if (!u) return;
+    const site = { ...(conf.site || {}) }; site.galeria = [u, ...(site.galeria || [])].slice(0, 24); await salvarConf({ site }); R.toast('Foto colocada na galeria do site');
+  }
   else if (A === 'novadesp') { sheet = { t: 'despesa', descricao: '', valor: '', data: R.HI() }; renderSheet(); }
   else if (A === 'salvadesp') {
     const f = sheet, v = +String(f.valor).replace(',', '.');
@@ -641,6 +706,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', async e => {
   const el = e.target;
+  if (el.dataset.up && el.files && el.files[0]) { subirFoto(el.files[0], +el.dataset.c, el.dataset.up, el.dataset.ag ? +el.dataset.ag : null); el.value = ''; return; }
   if (el.dataset.pf === 'ini' || el.dataset.pf === 'fim') { sheet[el.dataset.pf] = el.value; return; }
   const k = el.dataset.ch; if (!k) return;
   if (el.dataset.nf === 'data') { sheet.data = el.value; sheet.hora = ''; renderSheet(); return; }
