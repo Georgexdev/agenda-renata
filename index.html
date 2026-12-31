@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Renata Reis Beauty · Agende seu horário</title>
+<meta name="description" content="Agende sobrancelhas, cílios e buço com a Renata Reis em Salvador. Veja os horários livres e receba a confirmação no WhatsApp.">
+<meta name="theme-color" content="#0F0D0C">
+<meta property="og:title" content="Renata Reis Beauty · Agende seu horário">
+<meta property="og:description" content="Sobrancelhas, cílios e buço em Salvador. Escolha o serviço e veja os horários livres.">
+<meta property="og:image" content="/img/renata.jpg">
+<link rel="icon" href="/img/icon-192.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Pinyon+Script&family=Rubik:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/style.css">
+<style>
+body{background-image:radial-gradient(ellipse 80% 45% at 25% 0%,#3A2C1C 0%,transparent 70%);background-repeat:no-repeat}
+.wrap{max-width:1180px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(16px,4vw) 40px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top img{width:64px;height:36px;object-fit:contain}
+.top a{font-size:13px;color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:8px 14px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:clamp(20px,4vw,56px);align-items:start;margin-top:18px}
+.hero{display:flex;flex-direction:column;gap:16px}
+.photo{position:relative;border-radius:200px 200px 24px 24px;overflow:hidden;border:1px solid var(--line);aspect-ratio:4/5;max-height:560px}
+.photo img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+.photo .cap{position:absolute;left:0;right:0;bottom:0;padding:60px 22px 20px;background:linear-gradient(180deg,rgba(15,13,12,0),rgba(15,13,12,.94))}
+.photo h1{font-size:clamp(32px,5vw,52px)}
+.photo h1 i{font-family:"Pinyon Script",cursive;font-style:normal;font-weight:400;color:var(--acc-txt);font-size:1.15em}
+.live{display:flex;align-items:center;gap:10px;background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:12px 16px;font-size:15px;color:var(--mute)}
+.live .dot{width:9px;height:9px;border-radius:50%;background:var(--ok);flex:none;box-shadow:0 0 0 4px rgba(139,199,158,.2)}
+.live b{color:var(--ink);font-weight:600}
+.facts{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.facts li{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:5px 12px;color:var(--mute)}
+.book{background:var(--surf);border:1px solid var(--line);border-radius:28px;box-shadow:0 30px 80px -40px rgba(0,0,0,.7);overflow:hidden;position:sticky;top:16px;scroll-margin-top:16px}
+.bhead{padding:22px 22px 0;display:flex;flex-direction:column;gap:14px}
+.bhead h2{font-size:28px}
+.prog{display:flex;gap:6px}.prog span{flex:1;height:4px;border-radius:4px;background:var(--line)}.prog span.on{background:var(--acc)}
+.bbody{padding:18px 22px;display:flex;flex-direction:column;gap:16px}
+.bfoot{border-top:1px solid var(--line);padding:14px 22px calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:12px;align-items:center;background:var(--bg2)}
+.bfoot .sum{flex:1;font-size:13px;color:var(--mute);line-height:1.3}
+.bfoot .sum b{display:block;color:var(--ink);font-size:16px;font-weight:500}
+.svcs{display:flex;flex-direction:column;gap:8px}
+.wel{background:var(--soft);border:1px solid rgba(201,164,92,.45);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;font-size:15px}
+.recog{display:flex;gap:8px;margin-top:6px}
+.ups{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px dashed var(--line);border-radius:14px;padding:10px 14px;font-size:14px}
+.recap{background:var(--raise);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;font-size:15px}
+.pix{border:1px solid rgba(201,164,92,.5);border-radius:16px;padding:14px 16px;font-size:14px;display:flex;flex-direction:column;gap:8px}
+.pix code{background:var(--raise);border-radius:8px;padding:8px 10px;font-size:14px;overflow-wrap:anywhere}
+.ticket{background:var(--raise);border-radius:22px;position:relative;overflow:hidden}
+.ticket .t1{padding:20px;display:flex;flex-direction:column;gap:6px}
+.ticket .t1 h3{font-size:30px}
+.ticket .t2{border-top:2px dashed var(--line);padding:14px 20px;display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mute);flex-wrap:wrap}
+.precos{margin-top:56px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.precos h3{font-size:24px;margin-bottom:6px}
+.pl{display:flex;align-items:baseline;gap:10px;padding:8px 0;font-size:15px}
+.pl span:nth-child(2){flex:1;border-bottom:2px dotted #4A3D30;transform:translateY(-4px)}
+.pl b{color:var(--acc-txt);font-weight:500;white-space:nowrap}
+.pl small{display:block;color:var(--mute);font-size:13px}
+footer{margin-top:48px;border-top:1px solid var(--line);padding-top:20px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;color:var(--mute);font-size:14px}
+footer a{color:var(--acc-txt)}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.book{position:static}.photo{aspect-ratio:auto;height:300px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <img src="/img/mono.png" alt="Renata Reis Beauty">
+    <a href="https://instagram.com/renatareisbeauty" target="_blank" rel="noopener">@renatareisbeauty</a>
+  </header>
+  <div class="grid">
+    <section class="hero">
+      <div class="photo">
+        <img src="/img/renata.jpg" alt="Renata Reis segurando pinças e pentes de sobrancelha">
+        <div class="cap"><h1>Seu olhar, <i>no seu horário.</i></h1></div>
+      </div>
+      <div class="live" id="live"><span class="dot"></span><span>Carregando horários…</span></div>
+      <ul class="facts"><li>Somente com hora marcada</li><li>Aceita Pix</li><li>Confirmação no WhatsApp</li><li>Salvador – BA</li></ul>
+    </section>
+    <section class="book" id="book" aria-label="Agendar horário"><div class="load">Carregando…</div></section>
+  </div>
+  <section class="precos" id="precos" aria-label="Tabela de valores"></section>
+  <footer>
+    <span>Renata Reis Beauty · Salvador – BA</span>
+    <span>WhatsApp <a href="https://wa.me/5571992335237" target="_blank" rel="noopener">(71) 99233-5237</a> · <a href="https://instagram.com/renatareisbeauty" target="_blank" rel="noopener">@renatareisbeauty</a></span>
+  </footer>
+</div>
+<script src="/supabase.min.js"></script>
+<script src="/config.js"></script>
+<script src="/core.js"></script>
+<script>
+{
+const R = window.RR, { esc, brl, fdur, tm, th, iso, add, hoje, parse, diff, ddmm, nomeDia, cap, DS, DL, soDig, normTel } = R;
+let SVC = [], S = {}, conf = null, ocup = [], CATS = [];
+const b = { step: 1, cat: null, svcs: [], data: null, hora: null, nome: '', tel: '', obs: '', tel0: '', cli: null, ret: null, feito: null, esp: { nome: '', tel: '' }, espOk: false, enviando: false };
+const totDur = () => b.svcs.reduce((n, s) => n + S[s].dur, 0), totVal = () => b.svcs.reduce((n, s) => n + Number(S[s].preco), 0);
+const $ = id => document.getElementById(id);
+
+async function carregar() {
+  const d1 = R.HI(), d2 = iso(add(hoje(), 35));
+  const [s, c, o] = await Promise.all([
+    R.sb.from('servicos').select('*').eq('ativo', true).order('ordem'),
+    R.sb.from('config').select('*').eq('id', 1).single(),
+    R.sb.rpc('ocupados', { d1, d2 })
+  ]);
+  if (s.error || c.error || o.error) throw (s.error || c.error || o.error);
+  SVC = s.data; S = Object.fromEntries(SVC.map(x => [x.id, x])); conf = c.data;
+  ocup = o.data.map(x => ({ data: x.data, hora: x.hora.slice(0, 5), dur: x.dur }));
+  CATS = [...new Set(SVC.map(x => x.cat))]; if (!b.cat) b.cat = CATS[0];
+}
+const livres = (d, dur) => R.horarios(conf, ocup, d, dur);
+function proxLivre() { const dur = Math.min(...SVC.map(s => s.dur)); for (let i = 0; i < 30; i++) { const d = iso(add(hoje(), i)), h = livres(d, dur); if (h.length) return { d, h: h[0] }; } return null; }
+
+function renderLive() {
+  const p = proxLivre();
+  $('live').innerHTML = p ? `<span class="dot"></span><span>Próximo horário livre <b>${esc(nomeDia(p.d))} às ${p.h}</b></span>` : `<span class="dot" style="background:var(--warn)"></span><span>Agenda cheia nos próximos dias. Entre na lista de espera.</span>`;
+}
+function renderPrecos() {
+  $('precos').innerHTML = CATS.map(c => `<div class="box"><h3>${esc(c)}</h3>${SVC.filter(s => s.cat === c).map(s => `<div class="pl"><span>${esc(s.nome)}<small>${fdur(s.dur)}${s.prazo ? ' · manutenção até ' + s.prazo + ' dias' : ''}</small></span><span></span><b>${brl(s.preco)}</b></div>`).join('')}</div>`).join('');
+}
+function render() {
+  const tit = ['', 'Qual serviço?', 'Escolha o dia e a hora', 'Seus dados', 'Pedido enviado!'][b.step];
+  const head = `<div class="bhead"><div class="prog" aria-hidden="true">${[1, 2, 3, 4].map(i => `<span class="${i <= b.step ? 'on' : ''}"></span>`).join('')}</div><h2>${tit}</h2></div>`;
+  let body = '', foot = '';
+  if (b.step === 1) { body = stepRecog() + stepSvcs(); foot = rodape('Escolher horário', !b.svcs.length, false); }
+  else if (b.step === 2) { body = stepDia(); foot = rodape('Continuar', !b.hora, true); }
+  else if (b.step === 3) { body = stepDados(); foot = rodape(b.enviando ? 'Enviando…' : 'Confirmar agendamento', b.enviando || !(b.nome.trim() && normTel(b.tel).length >= 10), true); }
+  else body = stepFim();
+  $('book').innerHTML = head + `<div class="bbody">${body}</div>` + foot;
+}
+function rodape(lbl, dis, back) {
+  return `<div class="bfoot">${back ? '<button class="btn ghost sm" data-act="back">Voltar</button>' : ''}<div class="sum">${b.svcs.length ? `<b>${brl(totVal())}</b>${b.svcs.length} serviço${b.svcs.length > 1 ? 's' : ''} · ${fdur(totDur())}` : 'Escolha um serviço'}</div><button class="btn" data-act="next" ${dis ? 'disabled' : ''}>${lbl}</button></div>`;
+}
+function stepRecog() {
+  if (b.cli) {
+    const r = b.ret; let m = `<p>Que bom te ver de novo, <b>${esc(b.cli.nome)}</b>.</p>`;
+    if (r && !r.marcado) {
+      if (r.tipo === 'cil') m += r.dias >= 0 ? `<p>Sua manutenção do <b>${esc(S[r.tec]?.nome || '')}</b> vence ${r.dias === 0 ? 'hoje' : 'em ' + r.dias + ' dia' + (r.dias > 1 ? 's' : '')} (até ${ddmm(r.due)}).</p>` : `<p>O prazo da manutenção do <b>${esc(S[r.tec]?.nome || '')}</b> passou há ${-r.dias} dias. Fale com a Renata: pode ser preciso uma nova aplicação.</p>`;
+      else m += `<p>Sua última sobrancelha foi em ${ddmm(r.feito)}.${r.dias <= 3 ? ' Já está na hora de refazer.' : ''}</p>`;
+      if (S[r.svc] && (r.tipo === 'sob' || r.dias >= 0)) m += `<div><button class="btn sm" data-act="usaret">Marcar ${esc(S[r.svc].nome.toLowerCase())}</button></div>`;
+    } else if (r && r.marcado) m += `<p>Você já tem horário ${esc(nomeDia(r.marcado.data))} às ${r.marcado.hora.slice(0, 5)}.</p>`;
+    return `<div class="wel">${m}<button class="lnk" data-act="sair" style="align-self:flex-start">Não é você?</button></div>`;
+  }
+  return `<div><label class="f" for="rtel">Já é cliente? Digite seu WhatsApp</label><div class="recog"><input id="rtel" type="tel" inputmode="tel" autocomplete="tel" placeholder="(71) 9 0000-0000" value="${esc(b.tel0)}" data-f="tel0"><button class="btn ghost" data-act="recog">Entrar</button></div></div>`;
+}
+function stepSvcs() {
+  const temSob = b.svcs.some(s => S[s].cat === 'Sobrancelhas'), buco = SVC.find(s => s.id === 'be'), temBuco = b.svcs.some(s => S[s].cat === 'Buço');
+  return `<div class="chips" role="group" aria-label="Categoria">${CATS.map(c => `<button class="chip" data-act="cat" data-c="${esc(c)}" aria-pressed="${b.cat === c}">${esc(c)}</button>`).join('')}</div>
+  <div class="svcs">${SVC.filter(s => s.cat === b.cat).map(s => `<button class="svc" data-act="svc" data-s="${esc(s.id)}" aria-pressed="${b.svcs.includes(s.id)}"><span class="ck" aria-hidden="true">✓</span><span><b>${esc(s.nome)}</b><small>${fdur(s.dur)}${s.prazo ? ' · manutenção até ' + s.prazo + ' dias' : ''}</small></span><span class="pr">${brl(s.preco)}</span></button>`).join('')}</div>
+  ${temSob && !temBuco && buco ? `<div class="ups"><span>Aproveite e faça o <b>${esc(buco.nome.toLowerCase())}</b> (+${fdur(buco.dur)}, ${brl(buco.preco)})</span><button class="btn sm" data-act="svc" data-s="be">Adicionar</button></div>` : ''}`;
+}
+function stepDia() {
+  const dur = totDur(), r = b.ret && b.ret.tipo === 'cil' && b.svcs.includes(b.ret.svc) && b.ret.dias >= 0 ? b.ret : null;
+  const dias = Array.from({ length: 28 }, (_, i) => { const d = iso(add(hoje(), i)); return { d, n: livres(d, dur).length }; });
+  if (!b.data) { const f = dias.find(x => x.n); b.data = f ? f.d : dias[0].d; }
+  const hs = livres(b.data, dur), per = [['Manhã', 0, 720], ['Tarde', 720, 1080], ['Noite', 1080, 1440]];
+  const nd = cap(nomeDia(b.data));
+  const grid = hs.length ? per.map(([n, a, z]) => { const l = hs.filter(h => tm(h) >= a && tm(h) < z); return l.length ? `<div class="per"><h4>${n}</h4><div class="hours">${l.map(h => `<button class="hr" data-act="hora" data-h="${h}" aria-pressed="${b.hora === h}">${h}</button>`).join('')}</div></div>` : ''; }).join('')
+    : b.espOk ? `<div class="empty"><b class="ok">Você entrou na lista de espera.</b><span class="mute">Se abrir uma vaga ${esc(nomeDia(b.data))}, a Renata te chama no WhatsApp.</span></div>`
+    : `<div class="empty"><span><b>${esc(nd)}</b> não tem horário livre para ${fdur(dur)}.</span><span class="mute" style="font-size:14px">Quer que a Renata te avise se alguém desmarcar?</span>
+      <label class="f" for="enome">Nome<input id="enome" type="text" autocomplete="name" data-f="esp.nome" value="${esc(b.esp.nome || b.nome)}"></label>
+      <label class="f" for="etel">WhatsApp<input id="etel" type="tel" inputmode="tel" data-f="esp.tel" value="${esc(b.esp.tel || b.tel)}"></label>
+      <button class="btn ghost" data-act="espera">Entrar na lista de espera</button></div>`;
+  return `${r ? `<p class="hint gold">A borda tracejada marca os dias dentro do prazo da sua manutenção (até ${ddmm(r.due)}).</p>` : ''}
+  <div class="days" role="group" aria-label="Dia">${dias.map(({ d, n }) => { const dt = parse(d); return `<button class="day ${r && d <= r.due ? 'pz' : ''}" data-act="dia" data-d="${d}" aria-pressed="${b.data === d}" aria-label="${DL[dt.getDay()]} ${dt.getDate()}, ${n ? n + ' horários' : 'sem horários'}"><small>${diff(d, R.HI()) === 0 ? 'Hoje' : DS[dt.getDay()]}</small><b>${dt.getDate()}</b><i class="${n > 4 ? 'l2' : n ? 'l1' : ''}"></i></button>`; }).join('')}</div>${grid}`;
+}
+function stepDados() {
+  return `<div class="recap"><b>${esc(cap(nomeDia(b.data)))}, ${b.hora} às ${th(tm(b.hora) + totDur())}</b><span class="mute">${b.svcs.map(s => esc(S[s].nome)).join(' + ')}</span></div>
+  <label class="f" for="fnome">Seu nome<input id="fnome" type="text" autocomplete="name" data-f="nome" value="${esc(b.nome)}"></label>
+  <label class="f" for="ftel">WhatsApp<input id="ftel" type="tel" inputmode="tel" autocomplete="tel" data-f="tel" value="${esc(b.tel)}" placeholder="(71) 9 0000-0000"></label>
+  <label class="f" for="fobs">Alguma observação? (opcional)<textarea id="fobs" data-f="obs" placeholder="Ex.: é minha primeira vez fazendo cílios">${esc(b.obs)}</textarea></label>
+  ${conf.sinal ? `<div class="pix"><b>Sinal de ${brl(conf.valor_sinal)} para garantir o horário</b><span class="mute">O restante você paga no atendimento. Chave Pix da Renata:</span><code>${esc(conf.chave_pix || 'a Renata envia a chave no WhatsApp')}</code></div>` : ''}
+  <p class="hint">Precisa desmarcar? Avise a Renata no WhatsApp com pelo menos 12 horas de antecedência.</p>`;
+}
+function stepFim() {
+  const a = b.feito, cod = 'RR-' + String(a.id).padStart(4, '0');
+  const msg = `Oi Renata! Acabei de agendar pelo site:\n${a.svcs.map(s => S[s].nome).join(' + ')}\n${cap(nomeDia(a.data))} (${ddmm(a.data)}), às ${a.hora}\nNome: ${a.nome}\nCódigo: ${cod}`;
+  return `<div class="ticket"><div class="t1"><span class="mute" style="font-size:14px">Aguardando a confirmação da Renata</span><h3>${esc(cap(nomeDia(a.data)))}</h3><span style="font-size:20px;font-weight:500">${a.hora} – ${th(tm(a.hora) + a.dur)}</span><span class="mute">${a.svcs.map(s => esc(S[s].nome)).join(' + ')}</span></div>
+  <div class="t2"><span>${cod}</span><span>${brl(a.valor)}</span><span>${esc(a.nome)}</span></div></div>
+  <p class="hint">A Renata já recebeu o aviso do seu pedido. Assim que ela confirmar, você recebe a mensagem no WhatsApp.</p>
+  <a class="btn wa full" href="${R.wa(R.cfg.RENATA_WHATSAPP, msg)}" target="_blank" rel="noopener">${R.WAI}Mandar mensagem para a Renata</a>
+  <button class="btn ghost full" data-act="nova">Fazer outro agendamento</button>`;
+}
+
+async function recog() {
+  const t = normTel(b.tel0); if (t.length < 10) { R.toast('Digite o WhatsApp com DDD'); return; }
+  const { data, error } = await R.sb.rpc('cliente_por_tel', { p_tel: t });
+  if (error || !data) { R.toast('Não encontrei esse número. Sem problema: é só escolher o serviço.'); b.tel = t; return; }
+  b.cli = data; b.tel = t; if (!b.nome) b.nome = data.nome_completo || data.nome;
+  const rs = R.retornos(S, conf, data.visitas || [], data.futuros || []).sort((x, y) => x.dias - y.dias);
+  b.ret = rs.find(r => !r.marcado && r.tipo === 'cil' && r.dias >= -7 && r.dias <= 10) || rs.find(r => !r.marcado && r.dias <= 3) || rs.find(r => r.marcado) || null;
+  render();
+}
+async function confirmar() {
+  b.enviando = true; render();
+  const { data, error } = await R.sb.rpc('agendar', { p_nome: b.nome.trim(), p_tel: normTel(b.tel), p_data: b.data, p_hora: b.hora, p_svcs: b.svcs, p_obs: b.obs.trim() });
+  b.enviando = false;
+  if (error) {
+    const m = /ocupado|indispon/i.test(error.message) ? 'Esse horário acabou de ser ocupado. Escolha outro.' : /limite/i.test(error.message) ? 'Você já tem pedidos aguardando. Fale com a Renata no WhatsApp.' : 'Não consegui enviar agora. Tente de novo em instantes.';
+    R.toast(m); await carregar().catch(() => {}); if (/ocupado|indispon/i.test(error.message)) { b.step = 2; b.hora = null; } render(); return;
+  }
+  b.feito = { id: data, data: b.data, hora: b.hora, svcs: [...b.svcs], dur: totDur(), valor: totVal(), nome: b.nome.trim() };
+  ocup.push({ data: b.data, hora: b.hora, dur: totDur() });
+  b.step = 4; render(); renderLive(); $('book').scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return; const A = el.dataset.act, D = el.dataset;
+  if (A === 'recog') recog();
+  else if (A === 'sair') { Object.assign(b, { cli: null, ret: null, nome: '', tel: '', tel0: '' }); render(); }
+  else if (A === 'usaret') { b.svcs = [b.ret.svc]; b.cat = S[b.ret.svc].cat; b.step = 2; b.data = null; b.hora = null; render(); }
+  else if (A === 'cat') { b.cat = D.c; render(); }
+  else if (A === 'svc') {
+    const s = D.s, big = x => S[x].cat === 'Cílios' || S[x].cat === 'Manutenção';
+    b.svcs = b.svcs.includes(s) ? b.svcs.filter(x => x !== s) : [...b.svcs.filter(x => !(big(s) && big(x))), s];
+    b.hora = null; b.data = null; render();
+  }
+  else if (A === 'dia') { b.data = D.d; b.hora = null; b.espOk = false; render(); }
+  else if (A === 'hora') { b.hora = D.h; render(); }
+  else if (A === 'back') { b.step--; render(); }
+  else if (A === 'next') { if (b.step === 3) { confirmar(); return; } b.step++; render(); $('book').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+  else if (A === 'nova') { Object.assign(b, { step: 1, svcs: [], data: null, hora: null, obs: '', feito: null, espOk: false }); render(); }
+  else if (A === 'espera') {
+    const n = (b.esp.nome || b.nome).trim(), t = normTel(b.esp.tel || b.tel);
+    if (!n || t.length < 10) { R.toast('Preencha nome e WhatsApp com DDD'); return; }
+    R.sb.rpc('entrar_espera', { p_nome: n, p_tel: t, p_svc: b.svcs[0], p_data: b.data }).then(({ error }) => { if (error) R.toast('Não consegui registrar. Tente de novo.'); else { b.espOk = true; render(); } });
+  }
+});
+document.addEventListener('input', e => {
+  const f = e.target.dataset.f; if (!f) return;
+  if (f.startsWith('esp.')) { b.esp[f.slice(4)] = e.target.value; return; }
+  b[f] = e.target.value;
+  if (b.step === 3) { const btn = document.querySelector('.bfoot [data-act=next]'); if (btn) btn.disabled = !(b.nome.trim() && normTel(b.tel).length >= 10); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'rtel') { e.preventDefault(); recog(); } });
+
+carregar().then(() => { render(); renderLive(); renderPrecos(); })
+  .catch(err => { console.error(err); $('book').innerHTML = `<div class="bbody"><div class="empty"><b>Não consegui carregar a agenda agora.</b><span class="mute">Tente atualizar a página ou agende pelo WhatsApp.</span><a class="btn wa" href="https://wa.me/${R.cfg.RENATA_WHATSAPP}" target="_blank" rel="noopener">${R.WAI}Falar no WhatsApp</a></div></div>`; $('live').hidden = true; });
+}
+</script>
+</body>
+</html>
