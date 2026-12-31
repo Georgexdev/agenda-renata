@@ -258,7 +258,7 @@ function pAjustes() {
     <div class="box"><h3>Sinal pelo Pix</h3><p class="hint" style="margin-top:-6px">Opcional. A cliente vê o valor e a sua chave antes de confirmar.</p>
       <button class="sw2" role="switch" data-act="sinal" aria-checked="${conf.sinal}"><span class="trk"></span>Pedir sinal</button>
       ${conf.sinal ? `<div class="g2"><label class="f" for="vs">Valor (R$)<input id="vs" type="number" min="0" step="5" data-ch="conf" data-k="valor_sinal" value="${+conf.valor_sinal}"></label><label class="f" for="ch">Chave Pix<input id="ch" type="text" data-ch="conf" data-k="chave_pix" value="${esc(conf.chave_pix || '')}"></label></div>` : ''}</div>
-    <div class="box"><h3>Conta</h3><p class="hint">Entrou como ${esc(user?.email || '')}</p><p class="hint">Link para as clientes: <b>${esc(location.origin)}</b></p><div class="acts"><button class="btn ghost sm" data-act="copiar">Copiar link do site</button><button class="btn ghost sm" data-act="sair">Sair</button></div></div></div></div>`;
+    <div class="box"><h3>Conta</h3><p class="hint">Entrou como <b>${esc(usuarioDe(user?.email))}</b></p><p class="hint">Link para as clientes: <b>${esc(location.origin)}</b></p><div class="acts"><button class="btn ghost sm" data-act="copiar">Copiar link do site</button><button class="btn ghost sm" data-act="senha">Trocar senha</button><button class="btn ghost sm" data-act="sair">Sair</button></div></div></div></div>`;
 }
 function renderApp() {
   const novos = ag.filter(a => a.status === 'novo' && a.data >= R.HI()).length;
@@ -300,6 +300,11 @@ function renderSheet() {
     ${hs.length ? `<div class="hours">${hs.slice(0, 24).map(x => `<button class="hr" data-act="nhora" data-h="${x}" aria-pressed="${f.hora === x}">${x}</button>`).join('')}</div>` : ''}
     <label class="f" for="nobs">Observação<input id="nobs" type="text" data-nf="obs" value="${esc(f.obs || '')}"></label>
     <button class="btn full" data-act="salvanovo">Salvar${dur ? ' · ' + fdur(dur) + ' · ' + brl(val) : ''}</button>`;
+  } else if (sheet.t === 'senha') {
+    h = `<h2>Trocar senha</h2><p class="hint">Use pelo menos 8 caracteres.</p>
+    <label class="f" for="s1">Senha nova<input id="s1" type="password" autocomplete="new-password" minlength="8"></label>
+    <label class="f" for="s2">Repita a senha<input id="s2" type="password" autocomplete="new-password" minlength="8"></label>
+    <button class="btn full" data-act="salvasenha">Salvar senha</button>`;
   } else if (sheet.t === 'editcli') {
     const c = C[sheet.id];
     h = `<h2>Editar cliente</h2><label class="f" for="en">Nome<input id="en" type="text" data-ef="nome" value="${esc(sheet.nome ?? c.nome)}"></label><label class="f" for="et">WhatsApp<input id="et" type="tel" data-ef="tel" value="${esc(sheet.tel ?? c.tel)}"></label><button class="btn full" data-act="salvacli">Salvar</button>`;
@@ -397,6 +402,15 @@ document.addEventListener('click', async e => {
   else if (A === 'testepush') testePush();
   else if (A === 'instalar') { if (installEvt) { installEvt.prompt(); installEvt = null; render(); } }
   else if (A === 'copiar') { try { await navigator.clipboard.writeText(location.origin); R.toast('Link copiado'); } catch (_) { R.toast(location.origin); } }
+  else if (A === 'senha') { sheet = { t: 'senha' }; renderSheet(); }
+  else if (A === 'salvasenha') {
+    const a = $('s1').value, b2 = $('s2').value;
+    if (a.length < 8) return R.toast('A senha precisa ter pelo menos 8 caracteres.');
+    if (a !== b2) return R.toast('As duas senhas não estão iguais.');
+    const { error } = await sb.auth.updateUser({ password: a });
+    if (error) return R.toast('Não consegui trocar a senha agora.');
+    sheet = null; renderSheet(); R.toast('Senha trocada');
+  }
   else if (A === 'sair') { await sb.auth.signOut(); location.reload(); }
 });
 document.addEventListener('input', e => {
@@ -416,42 +430,23 @@ document.addEventListener('change', async e => {
 document.addEventListener('change', e => { if (e.target.dataset.nf === 'data') { sheet.data = e.target.value; sheet.hora = ''; renderSheet(); } });
 
 /* ---------- login e início ---------- */
-function telaLogin(msg, ok) {
+// O login é por usuário e senha. Por trás, o Supabase precisa de um e-mail: "renata" vira renata@renatareisbeauty.app
+const emailDe = u => { u = u.trim().toLowerCase(); return u.includes('@') ? u : u + '@renatareisbeauty.app'; };
+const usuarioDe = em => String(em || '').replace(/@renatareisbeauty\.app$/, '');
+function telaLogin(msg) {
   $('root').innerHTML = `<form class="login" id="lf"><img src="/img/mono.png" alt="Renata Reis Beauty"><h1>Agenda Renata</h1>
-  <label class="f" for="le">E-mail<input id="le" type="email" autocomplete="username" required></label>
+  <label class="f" for="le">Usuário<input id="le" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
   <label class="f" for="lp">Senha<input id="lp" type="password" autocomplete="current-password" required></label>
-  ${msg ? `<p class="${ok ? 'ok' : 'bad'}" style="font-size:14px">${esc(msg)}</p>` : ''}<button class="btn full" type="submit">Entrar</button>
-  <button class="lnk" type="button" id="esq" style="align-self:center">Esqueci minha senha</button></form>`;
+  ${msg ? `<p class="bad" style="font-size:14px">${esc(msg)}</p>` : ''}<button class="btn full" type="submit">Entrar</button>
+  <p class="hint" style="text-align:center">Esqueceu a senha? Fale com o George.</p></form>`;
   $('lf').addEventListener('submit', async ev => {
-    ev.preventDefault(); const { error } = await sb.auth.signInWithPassword({ email: $('le').value.trim(), password: $('lp').value });
-    if (error) telaLogin('E-mail ou senha incorretos.'); else iniciar();
-  });
-  $('esq').addEventListener('click', async () => {
-    const em = $('le').value.trim(); if (!em) return telaLogin('Digite seu e-mail e toque de novo em "Esqueci minha senha".');
-    const { error } = await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin + '/painel/' });
-    telaLogin(error ? 'Não consegui enviar agora. Tente em alguns minutos.' : 'Enviamos um link para o seu e-mail. Abra pelo celular para criar a senha nova.', !error);
+    ev.preventDefault(); const { error } = await sb.auth.signInWithPassword({ email: emailDe($('le').value), password: $('lp').value });
+    if (error) telaLogin('Usuário ou senha incorretos.'); else iniciar();
   });
 }
-function telaSenha(msg) {
-  $('root').innerHTML = `<form class="login" id="sf"><img src="/img/mono.png" alt="Renata Reis Beauty"><h1>Crie sua senha</h1>
-  <p class="hint" style="text-align:center">É com ela que você entra no painel. Use pelo menos 8 caracteres.</p>
-  <label class="f" for="s1">Senha nova<input id="s1" type="password" autocomplete="new-password" minlength="8" required></label>
-  <label class="f" for="s2">Repita a senha<input id="s2" type="password" autocomplete="new-password" minlength="8" required></label>
-  ${msg ? `<p class="bad" style="font-size:14px">${esc(msg)}</p>` : ''}<button class="btn full" type="submit">Salvar e entrar</button></form>`;
-  $('sf').addEventListener('submit', async ev => {
-    ev.preventDefault();
-    if ($('s1').value.length < 8) return telaSenha('A senha precisa ter pelo menos 8 caracteres.');
-    if ($('s1').value !== $('s2').value) return telaSenha('As duas senhas não estão iguais.');
-    const { error } = await sb.auth.updateUser({ password: $('s1').value });
-    if (error) return telaSenha('Não consegui salvar. O link pode ter expirado: peça outro em "Esqueci minha senha".');
-    history.replaceState(null, '', '/painel/'); iniciar();
-  });
-}
-let pedirSenha = !!R.tipoLink;
 async function iniciar() {
   const { data } = await sb.auth.getSession(); user = data.session?.user || null;
-  if (!user) return telaLogin(R.tipoLink ? 'Este link expirou. Digite seu e-mail e toque em "Esqueci minha senha" para receber outro.' : '');
-  if (pedirSenha) { pedirSenha = false; return telaSenha(); }
+  if (!user) return telaLogin('');
   try { await carregar(); } catch (e) { console.error(e); $('root').innerHTML = '<div class="load">Não consegui carregar. Confira a internet e abra de novo.</div>'; return; }
   const q = new URLSearchParams(location.search); if (q.get('ag')) sheet = { t: 'ag', id: +q.get('ag') };
   render();
