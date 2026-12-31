@@ -1,5 +1,5 @@
 // Edge Function "notify": manda as notificações para o celular da Renata.
-// Chamada pelo banco (novo agendamento, lista de espera, resumo das 7h) com o cabeçalho x-hook-secret,
+// Chamada pelo banco (novo agendamento, lista de espera, resumo das 7h, lembretes das 18h) com o cabeçalho x-hook-secret,
 // ou pelo painel (botão de teste) com o login da Renata.
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
@@ -67,6 +67,17 @@ async function montar(body: { tipo?: string; id?: number }) {
     let t = n ? `Hoje você tem ${n} cliente${n > 1 ? "s" : ""}, a primeira às ${String(ags![0].hora).slice(0, 5)}.` : "Hoje você não tem clientes marcadas.";
     if (novos) t += ` ${novos} pedido${novos > 1 ? "s" : ""} esperando sua confirmação.`;
     return { title: "Bom dia, Renata", body: t, url: "/painel/" };
+  }
+  if (body.tipo === "vespera") {
+    const am = new Date(Date.now() - 3 * 3600e3 + 864e5).toISOString().slice(0, 10);
+    const { data: ags } = await sb.from("agendamentos").select("hora").eq("data", am).in("status", ["novo", "confirmado"]).order("hora");
+    const n = ags?.length ?? 0;
+    if (!n) return null;
+    return {
+      title: "Lembretes de amanhã",
+      body: `Amanhã você tem ${n} cliente${n > 1 ? "s" : ""}, a primeira às ${String(ags![0].hora).slice(0, 5)}. Toque para mandar os lembretes.`,
+      url: "/painel/?ver=lembretes", tag: "vespera",
+    };
   }
   return null;
 }
