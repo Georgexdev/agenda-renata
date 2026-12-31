@@ -103,6 +103,8 @@ label.btn input[type=file]{display:none}
 .sgal img{width:100%;height:100%;object-fit:cover}
 .sgal .ops{position:absolute;top:4px;right:4px;display:flex;gap:4px}
 .sgal .ops button{width:30px;height:30px;border-radius:50%;border:0;background:rgba(15,13,12,.85);color:var(--ink);font-size:14px}
+.sgal .alca{position:absolute;left:4px;bottom:4px;width:34px;height:34px;border-radius:10px;border:0;background:rgba(15,13,12,.85);color:var(--ink);font-size:18px;line-height:1;touch-action:none;cursor:grab}
+.sgal div.arrastando{opacity:.55;outline:2px solid var(--acc);outline-offset:2px}
 .sgal label{display:grid;place-items:center;border:1px dashed var(--line);border-radius:12px;aspect-ratio:1;color:var(--mute);font-size:26px;cursor:pointer}
 .sgal label input{display:none}
 .pausa{border:1px solid var(--bad);color:var(--bad);border-radius:16px;padding:9px 12px;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px;background:repeating-linear-gradient(135deg,rgba(238,139,116,.14) 0 8px,rgba(238,139,116,.04) 8px 16px)}
@@ -439,9 +441,31 @@ async function exportarRelatorio(compartilhar) {
 const siteC = () => conf.site || {};
 function galeriaSite(k, max) {
   const l = siteC()[k] || [];
-  return `<div class="sgal">${l.map((u, i) => `<div><img src="${esc(u)}" alt="" loading="lazy"><span class="ops">${i ? `<button data-act="mvsite" data-k="${k}" data-i="${i}" aria-label="Mover para a esquerda">‹</button>` : ''}<button data-act="rmsite" data-k="${k}" data-i="${i}" aria-label="Tirar do site">×</button></span></div>`).join('')}
+  return `<div class="sgal" data-gk="${k}">${l.map((u, i) => `<div data-gi="${i}"><img src="${esc(u)}" alt="" loading="lazy" draggable="false"><button class="alca" data-drag aria-label="Arrastar para mudar a ordem">⠿</button><span class="ops">${i ? `<button data-act="mvsite" data-k="${k}" data-i="${i}" aria-label="Mover para a esquerda">‹</button>` : ''}<button data-act="rmsite" data-k="${k}" data-i="${i}" aria-label="Tirar do site">×</button></span></div>`).join('')}
     ${l.length < max ? `<label aria-label="Adicionar foto">+<input type="file" accept="image/*" data-site="${k}"></label>` : ''}</div>`;
 }
+// arrastar para mudar a ordem: segura a alça ⠿ e arrasta (dedo ou mouse)
+let arr = null;
+document.addEventListener('pointerdown', e => {
+  const h = e.target.closest('[data-drag]'); if (!h) return;
+  e.preventDefault(); const tile = h.closest('[data-gi]');
+  arr = { tile, grid: tile.parentNode, id: e.pointerId }; tile.classList.add('arrastando'); h.setPointerCapture(e.pointerId);
+});
+document.addEventListener('pointermove', e => {
+  if (!arr || e.pointerId !== arr.id) return;
+  const alvo = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-gi]');
+  if (!alvo || alvo === arr.tile || alvo.parentNode !== arr.grid) return;
+  const ts = [...arr.grid.querySelectorAll('[data-gi]')];
+  arr.grid.insertBefore(arr.tile, ts.indexOf(alvo) > ts.indexOf(arr.tile) ? alvo.nextSibling : alvo);
+});
+const soltar = async e => {
+  if (!arr || e.pointerId !== arr.id) return;
+  const { grid, tile } = arr; arr = null; tile.classList.remove('arrastando');
+  const k = grid.dataset.gk, l = siteC()[k] || [], ord = [...grid.querySelectorAll('[data-gi]')].map(t => +t.dataset.gi);
+  if (ord.every((v, i) => v === i)) return;
+  await salvarSite({ [k]: ord.map(i => l[i]) }); render(); R.toast('Ordem salva');
+};
+document.addEventListener('pointerup', soltar); document.addEventListener('pointercancel', soltar);
 async function salvarSite(patch) { await salvarConf({ site: { ...siteC(), ...patch } }); }
 const pathSite = u => (String(u).split('/object/public/site/')[1] || '').split('?')[0];
 const HOR = Array.from({ length: 37 }, (_, i) => th(360 + i * 30));
@@ -468,7 +492,7 @@ function pAjustes() {
       ${siteC().aviso_on ? `<label class="f" for="saviso">Texto do aviso<input id="saviso" type="text" maxlength="90" data-site-t="aviso" value="${esc(siteC().aviso || '')}" placeholder="Agenda de janeiro aberta! Garanta seu horário."></label>` : ''}
       <div class="ph" style="margin:0;align-items:center"><span>Foto de capa</span><span class="acts">${siteC().capa ? '<button class="btn ghost sm" data-act="rmcapa">Voltar à original</button>' : ''}<label class="btn ghost sm">Trocar<input type="file" accept="image/*" data-site="capa"></label></span></div>
       <label class="f" for="sfrase">Frase da capa (vazio = "Seu olhar, no seu horário.")<input id="sfrase" type="text" maxlength="60" data-site-t="frase" value="${esc(siteC().frase || '')}"></label>
-      <p>Galeria de trabalhos</p>${galeriaSite('galeria', 24)}<p class="hint">Dá para mandar as fotos de antes e depois direto da ficha da cliente.</p>
+      <p>Galeria de trabalhos</p>${galeriaSite('galeria', 24)}<p class="hint">Segure ⠿ e arraste para mudar a ordem. Dá para mandar as fotos de antes e depois direto da ficha da cliente.</p>
       <p>Certificados</p>${galeriaSite('certs', 12)}</div>
     <div class="box"><h3>Faltas</h3><p class="hint" style="margin-top:-6px">Vale para todas as clientes que marcam pelo site.</p><div class="g2">
       <label class="f" for="fsin">Pedir sinal a partir de<select id="fsin" data-ch="conf" data-k="faltas_sinal">${[0, 1, 2, 3, 4].map(v => `<option value="${v}" ${conf.faltas_sinal == v ? 'selected' : ''}>${v ? v + ' falta' + (v > 1 ? 's' : '') : 'nunca'}</option>`).join('')}</select></label>
