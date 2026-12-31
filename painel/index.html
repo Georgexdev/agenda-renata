@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Agenda Renata">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Rubik:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Pinyon+Script&family=Rubik:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="/style.css">
 <style>
 body{min-height:100dvh}
@@ -300,6 +300,55 @@ function pDinheiro() {
   <div class="box"><div class="ph" style="margin:0"><h3>Gastos</h3><button class="btn sm" data-act="novadesp">+ Lançar gasto</button></div>
     ${r.gs.length ? `<div class="hist">${r.gs.map(x => `<div><span>${esc(x.descricao)}<br><small class="mute">${ddmm(x.data)}</small></span><span class="acts" style="align-items:center"><span class="bad">${brl(x.valor)}</span><button class="x" data-act="rmdesp" data-id="${x.id}" aria-label="Apagar gasto ${esc(x.descricao)}">×</button></span></div>`).join('')}</div>` : '<p class="mute">Nenhum gasto lançado neste mês. Lance material, aluguel, cursos…</p>'}</div></div>`;
 }
+/* ---------- relatório em imagem (modelo A · clássico) ---------- */
+function periodoRel(r) {
+  if (r.per === 'mes') { const h = hoje(), m = R.mk(h.getFullYear(), h.getMonth() + r.off, 1), f = R.mk(m.getFullYear(), m.getMonth() + 1, 0);
+    return { d1: iso(m), d2: iso(f), titulo: cap(ML[m.getMonth()]) + ' ' + m.getFullYear(), sub: 'RELATÓRIO DO MÊS', arq: ML[m.getMonth()] + '-' + m.getFullYear() }; }
+  const h = hoje(), seg = add(h, -((h.getDay() + 6) % 7) + r.off * 7), dom = add(seg, 6);
+  const titulo = seg.getMonth() === dom.getMonth() ? `${seg.getDate()} a ${dom.getDate()} de ${ML[seg.getMonth()]}` : `${ddmm(iso(seg))} a ${ddmm(iso(dom))}`;
+  return { d1: iso(seg), d2: iso(dom), titulo, sub: 'RELATÓRIO DA SEMANA', arq: 'semana-' + iso(seg) };
+}
+let monoImg = null;
+async function desenharRelatorio() {
+  const cv = $('relc'); if (!cv || !sheet || sheet.t !== 'relatorio') return;
+  const P = periodoRel(sheet), r = resumo(P.d1, P.d2), x = cv.getContext('2d'), W = 1080, H = 1920;
+  try { await Promise.all(['500 96px "Bodoni Moda"', '68px "Pinyon Script"', '400 34px Rubik', '500 34px Rubik'].map(f => document.fonts.load(f))); } catch (_) {}
+  if (!monoImg) { monoImg = new Image(); monoImg.src = '/img/mono.png'; await new Promise(ok => { monoImg.onload = ok; monoImg.onerror = ok; }); }
+  const G = '#C9A45C', GT = '#D9B871', INK = '#F6F1E9', MU = '#B9AE9F', LN = '#3B3128', OK = '#8BC79E', BAD = '#EE8B74';
+  x.fillStyle = '#0F0D0C'; x.fillRect(0, 0, W, H);
+  const gr = x.createRadialGradient(W * .3, 0, 0, W * .3, 0, 900); gr.addColorStop(0, 'rgba(58,44,28,.9)'); gr.addColorStop(1, 'rgba(58,44,28,0)'); x.fillStyle = gr; x.fillRect(0, 0, W, 900);
+  const txt = (t, X, Y, font, cor, al = 'left') => { x.font = font; x.fillStyle = cor; x.textAlign = al; x.textBaseline = 'alphabetic'; x.fillText(t, X, Y); };
+  const corta = (t, font, w) => { x.font = font; if (x.measureText(t).width <= w) return t; while (t.length > 1 && x.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; };
+  const espacado = (t, Y, font, cor, esp) => { x.font = font; const ws = [...t].map(c => x.measureText(c).width), tot = ws.reduce((n, w) => n + w, 0) + esp * (t.length - 1); let X = (W - tot) / 2; x.fillStyle = cor; x.textAlign = 'left'; [...t].forEach((c, i) => { x.fillText(c, X, Y); X += ws[i] + esp; }); };
+  const linha = (Y, cor, x1 = 88, x2 = W - 88) => { x.fillStyle = cor; x.fillRect(x1, Y, x2 - x1, 2); };
+  if (monoImg.naturalWidth) { const h = 120, w = monoImg.naturalWidth / monoImg.naturalHeight * h; x.drawImage(monoImg, (W - w) / 2, 96, w, h); }
+  espacado(P.sub, 290, '500 26px Rubik', GT, 8);
+  txt(P.titulo, W / 2, 392, '500 92px "Bodoni Moda"', INK, 'center');
+  linha(452, G); linha(652, G);
+  [['Faturamento', brl(r.fat), GT], ['Atendimentos', String(r.fe.length), INK], ['Lucro', brl(r.lucro), r.lucro >= 0 ? OK : BAD]].forEach(([l, v, c], i) => {
+    const cx = 88 + (W - 176) / 6 * (i * 2 + 1);
+    if (i) { x.fillStyle = LN; x.fillRect(88 + (W - 176) / 3 * i, 484, 2, 136); }
+    txt(l, cx, 518, '400 26px Rubik', MU, 'center'); txt(v, cx, 598, '500 58px "Bodoni Moda"', c, 'center');
+  });
+  txt('Por serviço', 88, 748, '500 46px "Bodoni Moda"', INK);
+  let Y = 812; const lst = r.porSvc.slice(0, 7);
+  if (!lst.length) { txt('Nenhum atendimento concluído no período.', 88, Y + 10, '400 32px Rubik', MU); Y += 72; }
+  lst.forEach(([n, v]) => { txt(corta(n, '400 34px Rubik', 560), 88, Y, '400 34px Rubik', INK); txt(v.n + '×', 790, Y, '400 34px Rubik', MU, 'right'); txt(brl(Math.round(v.v)), W - 88, Y, '400 34px Rubik', INK, 'right'); linha(Y + 26, LN); Y += 76; });
+  if (r.porSvc.length > 7) { txt('+ ' + (r.porSvc.length - 7) + ' outros serviços', 88, Y, '400 28px Rubik', MU); Y += 60; }
+  Y += 40;
+  [['Clientes novas', String(r.novas), INK], ['Faltas', String(r.faltas), r.faltas ? BAD : INK], ['Ticket médio', brl(Math.round(r.tk)), INK], ['Dia mais cheio', cap(r.diaTop), INK], ['Gastos', brl(r.gas), r.gas ? BAD : INK], ['Gorjetas', brl(r.fe.reduce((n, a) => n + +(a.gorjeta || 0), 0)), INK]].forEach(([l, v, c], i) => {
+    const X = 88 + (i % 2) * 460, YY = Y + Math.floor(i / 2) * 124;
+    txt(l, X, YY, '400 26px Rubik', MU); txt(v, X, YY + 56, '500 44px Rubik', c);
+  });
+  txt('Renata Reis Beauty', W / 2, H - 92, '68px "Pinyon Script"', GT, 'center');
+}
+async function exportarRelatorio(compartilhar) {
+  const cv = $('relc'), P = periodoRel(sheet);
+  const blob = await new Promise(ok => cv.toBlob(ok, 'image/png'));
+  const nome = 'relatorio-' + P.arq + '.png', file = new File([blob], nome, { type: 'image/png' });
+  if (compartilhar && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Relatório ' + P.titulo }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+}
 const HOR = Array.from({ length: 37 }, (_, i) => th(360 + i * 30));
 const selH = (v, a) => `<select ${a}>${(HOR.includes(v) ? HOR : [v, ...HOR]).map(h => `<option ${h === v ? 'selected' : ''}>${h}</option>`).join('')}</select>`;
 function pAjustes() {
@@ -399,6 +448,13 @@ function renderSheet() {
     ${sinal ? `<button class="sw2" role="switch" data-act="csinal" aria-checked="${f.sinalPago}"><span class="trk"></span>Ela já pagou o sinal de ${brl(sinal)}</button>` : ''}
     <div class="card" style="cursor:default;flex-direction:row;justify-content:space-between"><span class="mute">Recebe agora</span><b id="cagora">${brl(agora)}</b></div>
     <button class="btn full" data-act="salvaconcluir">Concluir e salvar</button>`;
+  } else if (sheet.t === 'relatorio') {
+    const P = periodoRel(sheet), pode = !!(navigator.canShare && window.File);
+    h = `<h2>Relatório em imagem</h2>
+    <div class="chips"><button class="chip" data-act="relper" data-p="semana" aria-pressed="${sheet.per === 'semana'}">Semana</button><button class="chip" data-act="relper" data-p="mes" aria-pressed="${sheet.per === 'mes'}">Mês</button></div>
+    <div class="ph" style="margin:0;align-items:center"><button class="btn ghost sm" data-act="reloff" data-n="-1" aria-label="Período anterior">‹</button><b style="text-transform:capitalize">${esc(P.titulo)}</b><button class="btn ghost sm" data-act="reloff" data-n="1" aria-label="Próximo período" ${sheet.off >= 0 ? 'disabled' : ''}>›</button></div>
+    <canvas id="relc" width="1080" height="1920" style="width:100%;max-width:340px;align-self:center;border-radius:16px;border:1px solid var(--line)" role="img" aria-label="Prévia do relatório ${esc(P.titulo)}"></canvas>
+    <div class="acts">${pode ? '<button class="btn" data-act="relshare">Compartilhar</button>' : ''}<button class="btn ${pode ? 'ghost' : ''}" data-act="reldown">Baixar imagem</button></div>`;
   } else if (sheet.t === 'despesa') {
     h = `<h2>Lançar gasto</h2>
     <label class="f" for="dd">Descrição<input id="dd" type="text" maxlength="80" data-df="descricao" value="${esc(sheet.descricao)}" placeholder="Henna, cola, fios…"></label>
@@ -415,6 +471,7 @@ function renderSheet() {
     h = `<h2>Editar cliente</h2><label class="f" for="en">Nome<input id="en" type="text" data-ef="nome" value="${esc(sheet.nome ?? c.nome)}"></label><label class="f" for="et">WhatsApp<input id="et" type="tel" data-ef="tel" value="${esc(sheet.tel ?? c.tel)}"></label><button class="btn full" data-act="salvacli">Salvar</button>`;
   }
   $('sheet').innerHTML = `<div class="sheet"><div class="bg" data-act="fecha"></div><div class="pn" role="dialog" aria-modal="true">${h}<button class="close" data-act="fecha" aria-label="Fechar">✕</button></div></div>`;
+  if (sheet.t === 'relatorio') desenharRelatorio();
 }
 const render = () => { renderApp(); renderSheet(); };
 
@@ -540,6 +597,11 @@ document.addEventListener('click', async e => {
     if (error) return R.toast('Não consegui salvar.');
     Object.assign(a, patch); sheet = { t: 'ag', id: a.id }; render(); R.toast('Atendimento concluído');
   }
+  else if (A === 'relatorio') { sheet = { t: 'relatorio', per: 'mes', off: 0 }; renderSheet(); }
+  else if (A === 'relper') { sheet.per = D.p; sheet.off = 0; renderSheet(); }
+  else if (A === 'reloff') { sheet.off = Math.min(0, sheet.off + +D.n); renderSheet(); }
+  else if (A === 'relshare') exportarRelatorio(true);
+  else if (A === 'reldown') exportarRelatorio(false);
   else if (A === 'novadesp') { sheet = { t: 'despesa', descricao: '', valor: '', data: R.HI() }; renderSheet(); }
   else if (A === 'salvadesp') {
     const f = sheet, v = +String(f.valor).replace(',', '.');
