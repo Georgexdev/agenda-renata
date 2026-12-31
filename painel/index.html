@@ -102,7 +102,7 @@ nav.tabs .n{position:absolute;top:2px;left:calc(50% + 6px);background:var(--acc)
 {
 const R = window.RR, sb = R.sb, { esc, brl, fdur, tm, th, iso, add, hoje, parse, diff, ddmm, nomeDia, cap, DS, DL, MS, ML, normTel, ftel, ini, primeiro } = R;
 const $ = id => document.getElementById(id);
-let SVC = [], S = {}, conf = null, ag = [], cli = [], esp = [], C = {};
+let SVC = [], S = {}, conf = null, ag = [], cli = [], esp = [], C = {}, pausas = [], desp = [], fichas = [], fotos = [];
 let tab = 'hoje', sem = 0, cliSel = null, busca = '', sheet = null, installEvt = null, user = null;
 const STL = { novo: 'Pedido novo', confirmado: 'Confirmado', feito: 'Concluído', faltou: 'Faltou', cancelado: 'Cancelado' };
 const vivo = a => a.status !== 'cancelado';
@@ -111,18 +111,29 @@ const nomeSvcs = a => a.svcs.map(s => S[s] ? S[s].nome : s).join(' + ');
 /* ---------- dados ---------- */
 async function carregar() {
   const d1 = iso(add(hoje(), -400)), d2 = iso(add(hoje(), 120));
-  const [s, c, a, k, e] = await Promise.all([
+  const [s, c, a, k, e, ...extra] = await Promise.all([
     sb.from('servicos').select('*').order('ordem'),
     sb.from('config').select('*').eq('id', 1).single(),
     sb.from('agendamentos').select('*').gte('data', d1).lte('data', d2).order('data').order('hora'),
     sb.from('clientes').select('*').order('nome'),
-    sb.from('espera').select('*').eq('atendido', false).order('criado')
+    sb.from('espera').select('*').eq('atendido', false).order('criado'),
+    sb.from('pausas').select('*').order('ini'),
+    sb.from('despesas').select('*').gte('data', d1).order('data', { ascending: false }),
+    sb.from('fichas').select('id,agendamento_id,cliente_id,respostas,nome,criado').order('criado', { ascending: false }),
+    sb.from('fotos').select('*').order('criado', { ascending: false })
   ]);
-  const err = s.error || c.error || a.error || k.error || e.error; if (err) throw err;
+  const [p, dp, fi, fo] = extra;
+  const err = s.error || c.error || a.error || k.error || e.error || p.error || dp.error || fi.error || fo.error; if (err) throw err;
+  pausas = p.data.map(x => ({ ...x, ini: x.ini.slice(0, 5), fim: x.fim.slice(0, 5) })); desp = dp.data; fichas = fi.data; fotos = fo.data;
   SVC = s.data; S = Object.fromEntries(SVC.map(x => [x.id, x])); conf = c.data;
   ag = a.data.map(x => ({ ...x, hora: x.hora.slice(0, 5) })); cli = k.data; C = Object.fromEntries(cli.map(x => [x.id, x])); esp = e.data;
 }
-const ocup = () => ag.filter(a => a.status !== 'cancelado' && a.status !== 'faltou').map(a => ({ data: a.data, hora: a.hora, dur: a.dur }));
+const pausaNoDia = (p, d) => p.data === d || (p.dow === parse(d).getDay() && d >= p.desde && (!p.ate || d <= p.ate));
+const pausasDe = d => pausas.filter(p => pausaNoDia(p, d)).sort((x, y) => x.ini.localeCompare(y.ini));
+// o que ocupa a agenda num dia: clientes + pedaços bloqueados (sem contar o agendamento que está sendo remarcado)
+const ocupDe = (d, sem) => ag.filter(a => a.data === d && a.id !== sem && a.status !== 'cancelado' && a.status !== 'faltou').map(a => ({ data: a.data, hora: a.hora, dur: a.dur }))
+  .concat(pausasDe(d).map(p => ({ data: d, hora: p.ini, dur: tm(p.fim) - tm(p.ini) })));
+const val = a => +(a.valor_pago ?? a.valor);
 const doDia = d => ag.filter(a => a.data === d && vivo(a)).sort((x, y) => x.hora.localeCompare(y.hora));
 function retDe(c) {
   const h = ag.filter(a => a.cliente_id === c.id);
@@ -138,6 +149,7 @@ async function salvarConf(patch) {
 function msgCliente(a, tipo) {
   const n = primeiro(C[a.cliente_id]?.nome), quando = a.data === R.HI() ? 'hoje' : nomeDia(a.data) + ' (' + ddmm(a.data) + ')';
   if (tipo === 'lembrete') return `Oi ${n}! Passando para lembrar do seu horário ${quando} às ${a.hora}: ${nomeSvcs(a)}. Até lá! Renata`;
+  if (tipo === 'remarcado') return `Oi ${n}! Seu horário mudou para ${quando} às ${a.hora}: ${nomeSvcs(a)}. Qualquer coisa me avisa. Renata`;
   if (tipo === 'recusa') return `Oi ${n}! Infelizmente não vou conseguir te atender ${quando} às ${a.hora}. Me diz outro dia que fica bom pra você?`;
   return `Oi ${n}! Seu horário está confirmado: ${nomeSvcs(a)}, ${quando} às ${a.hora}. Qualquer imprevisto, me avisa por aqui. Renata`;
 }
@@ -169,7 +181,7 @@ function radar() {
   const it = []; cli.forEach(c => retDe(c).forEach(r => { if (!r.marcado && r.dias <= 7 && r.dias >= -21 && S[r.svc]) it.push({ c, r }); }));
   it.sort((x, y) => x.r.dias - y.r.dias);
   if (!it.length) return '<p class="mute" style="font-size:14px">Ninguém precisa voltar nos próximos 7 dias.</p>';
-  const dur = 30; let prox = null; for (let i = 0; i < 14 && !prox; i++) { const d = iso(add(hoje(), i)), h = R.horarios(conf, ocup(), d, dur); if (h.length) prox = { d, h: h[0] }; }
+  const dur = 30; let prox = null; for (let i = 0; i < 14 && !prox; i++) { const d = iso(add(hoje(), i)), h = R.horarios(conf, ocupDe(d), d, dur); if (h.length) prox = { d, h: h[0] }; }
   return it.slice(0, 8).map(({ c, r }) => {
     const nm = primeiro(c.nome), txt = r.tipo === 'cil' ? (r.dias >= 0 ? `Oi ${nm}! A manutenção do seu ${S[r.tec].nome} vence dia ${ddmm(r.due)}.` : `Oi ${nm}! Já passou o prazo da manutenção do seu ${S[r.tec].nome}, mas ainda dá para avaliar.`) : `Oi ${nm}! Já faz um tempinho desde a sua última sobrancelha.`;
     const msg = txt + (prox ? ` Tenho horário ${nomeDia(prox.d)} às ${prox.h}. Quer garantir?` : ' Quer marcar?');
@@ -179,7 +191,7 @@ function radar() {
 function listaEspera() {
   if (!esp.length) return '<p class="mute" style="font-size:14px">Ninguém na lista de espera.</p>';
   return esp.map(e => {
-    const s = S[e.svc], hs = s ? R.horarios(conf, ocup(), e.data, s.dur) : [];
+    const s = S[e.svc], hs = s ? R.horarios(conf, ocupDe(e.data), e.data, s.dur) : [];
     const msg = `Oi ${primeiro(e.nome)}! Abriu uma vaga ${nomeDia(e.data)}${hs.length ? ' às ' + hs[0] : ''}${s ? ' para ' + s.nome.toLowerCase() : ''}. Quer ficar com ela?`;
     return `<div class="ri"><span class="av" aria-hidden="true">${esc(ini(e.nome))}</span><p><b>${esc(e.nome)}</b><br>${s ? esc(s.nome) + ' · ' : ''}${esc(nomeDia(e.data))}${hs.length ? ` · <span class="ok">vaga às ${hs[0]}</span>` : ''}</p><span class="acts">${waBtn(e.tel, msg, 'Avisar')}<button class="x" data-act="espok" data-id="${e.id}" aria-label="Tirar ${esc(e.nome)} da lista">✓</button></span></div>`;
   }).join('');
@@ -283,11 +295,12 @@ function renderSheet() {
       ${a.status === 'cancelado' && a.origem === 'site' ? waBtn(c.tel, msgCliente(a, 'recusa'), 'Avisar a cliente') : ''}
       ${(a.status === 'feito' || a.status === 'faltou') ? `<button class="btn ghost sm" data-act="st" data-id="${a.id}" data-s="confirmado">Desfazer</button>` : ''}
     </div>
+    ${(a.status === 'novo' || a.status === 'confirmado') && fut ? `<button class="btn ghost sm" style="align-self:flex-start" data-act="remarcar" data-id="${a.id}">Remarcar horário</button>` : ''}
     ${a.status === 'confirmado' && fut ? `<button class="lnk bad" style="align-self:flex-start;color:var(--bad)" data-act="st" data-id="${a.id}" data-s="cancelado">Cancelar este horário</button>` : ''}
     <button class="lnk" style="align-self:flex-start" data-act="ficha" data-id="${c.id}">Ver ficha da cliente</button>`;
   } else if (sheet.t === 'novo') {
     const f = sheet, dur = f.svcs.reduce((n, s) => n + (S[s]?.dur || 0), 0), val = f.svcs.reduce((n, s) => n + +(S[s]?.preco || 0), 0);
-    const hs = dur ? R.horarios(conf, ocup(), f.data, dur, true) : [];
+    const hs = dur ? R.horarios(conf, ocupDe(f.data), f.data, dur, true) : [];
     const q = (f.q || '').toLowerCase(), sug = q.length >= 2 && !f.cid ? cli.filter(c => c.nome.toLowerCase().includes(q) || c.tel.includes(normTel(q))).slice(0, 6) : [];
     h = `<h2>Novo agendamento</h2>
     ${f.cid ? `<div class="ri"><span class="av">${esc(ini(C[f.cid].nome))}</span><p><b>${esc(C[f.cid].nome)}</b><br>${esc(ftel(C[f.cid].tel))}</p><button class="lnk" data-act="ncli">Trocar</button></div>` : `
@@ -300,6 +313,22 @@ function renderSheet() {
     ${hs.length ? `<div class="hours">${hs.slice(0, 24).map(x => `<button class="hr" data-act="nhora" data-h="${x}" aria-pressed="${f.hora === x}">${x}</button>`).join('')}</div>` : ''}
     <label class="f" for="nobs">Observação<input id="nobs" type="text" data-nf="obs" value="${esc(f.obs || '')}"></label>
     <button class="btn full" data-act="salvanovo">Salvar${dur ? ' · ' + fdur(dur) + ' · ' + brl(val) : ''}</button>`;
+  } else if (sheet.t === 'remarcar') {
+    const a = ag.find(x => x.id === sheet.id), c = C[a.cliente_id] || { nome: '', tel: '' }, f = sheet;
+    if (f.feito) {
+      h = `<h2>Remarcado</h2><div class="card" style="cursor:default"><b style="font-size:17px">${esc(cap(nomeDia(a.data)))}, ${a.hora}</b><p>${esc(nomeSvcs(a))}</p></div>
+      ${waBtn(c.tel, msgCliente(a, 'remarcado'), 'Avisar ' + esc(primeiro(c.nome)) + ' no WhatsApp')}<button class="btn ghost full" data-act="abrir" data-id="${a.id}">Voltar ao agendamento</button>`;
+    } else {
+      const dias = Array.from({ length: 21 }, (_, i) => iso(add(hoje(), i))).map(d => ({ d, hs: R.horarios(conf, ocupDe(d, a.id), d, a.dur) })).filter(x => x.hs.length);
+      const sel = dias.find(x => x.d === f.data) || dias[0];
+      if (sel && !f.data) f.data = sel.d;
+      h = `<h2>Remarcar ${esc(primeiro(c.nome))}</h2>
+      <div class="card" style="cursor:default"><p>Antes: <s>${esc(nomeDia(a.data))} às ${a.hora}</s> · ${esc(nomeSvcs(a))} (${fdur(a.dur)})</p></div>
+      ${dias.length ? `<p class="hint">Novo dia</p><div class="days">${dias.map(({ d }) => { const dt = parse(d); return `<button class="day" data-act="rmdia" data-d="${d}" aria-pressed="${sel.d === d}"><small>${d === R.HI() ? 'Hoje' : DS[dt.getDay()]}</small><b>${dt.getDate()}</b></button>`; }).join('')}</div>
+      <p class="hint">Horários livres ${esc(nomeDia(sel.d))}</p><div class="hours">${sel.hs.map(x => `<button class="hr" data-act="rmhora" data-h="${x}" aria-pressed="${f.hora === x}">${x}</button>`).join('')}</div>`
+      : '<div class="empty">Não achei horário livre nos próximos 21 dias para essa duração. Abra mais horários na Agenda.</div>'}
+      <button class="btn full" data-act="salvaremarcar" ${f.hora ? '' : 'disabled'}>${f.hora ? `Remarcar para ${esc(nomeDia(sel.d))}, ${f.hora}` : 'Escolha o horário'}</button>`;
+    }
   } else if (sheet.t === 'senha') {
     h = `<h2>Trocar senha</h2><p class="hint">Use pelo menos 8 caracteres.</p>
     <label class="f" for="s1">Senha nova<input id="s1" type="password" autocomplete="new-password" minlength="8"></label>
@@ -402,6 +431,15 @@ document.addEventListener('click', async e => {
   else if (A === 'testepush') testePush();
   else if (A === 'instalar') { if (installEvt) { installEvt.prompt(); installEvt = null; render(); } }
   else if (A === 'copiar') { try { await navigator.clipboard.writeText(location.origin); R.toast('Link copiado'); } catch (_) { R.toast(location.origin); } }
+  else if (A === 'remarcar') { sheet = { t: 'remarcar', id: +D.id, data: null, hora: null }; renderSheet(); }
+  else if (A === 'rmdia') { sheet.data = D.d; sheet.hora = null; renderSheet(); }
+  else if (A === 'rmhora') { sheet.hora = D.h; renderSheet(); }
+  else if (A === 'salvaremarcar') {
+    const a = ag.find(x => x.id === sheet.id), novo = { data: sheet.data, hora: sheet.hora };
+    const { error } = await sb.from('agendamentos').update({ ...novo, lembrete: false }).eq('id', a.id);
+    if (error) return R.toast('Não consegui remarcar.');
+    Object.assign(a, novo, { lembrete: false }); sheet.feito = true; render();
+  }
   else if (A === 'senha') { sheet = { t: 'senha' }; renderSheet(); }
   else if (A === 'salvasenha') {
     const a = $('s1').value, b2 = $('s2').value;
