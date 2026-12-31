@@ -98,6 +98,13 @@ nav.tabs .n{position:absolute;top:2px;left:calc(50% + 6px);background:var(--acc)
 .foto span{position:absolute;left:6px;bottom:6px;font-size:11px;background:rgba(15,13,12,.85);border-radius:999px;padding:2px 8px;color:var(--ink)}
 label.btn input[type=file]{display:none}
 .dots{display:flex;flex-wrap:wrap;gap:6px}.dots i{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--acc)}.dots i.on{background:var(--acc)}
+.sgal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sgal div{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--raise)}
+.sgal img{width:100%;height:100%;object-fit:cover}
+.sgal .ops{position:absolute;top:4px;right:4px;display:flex;gap:4px}
+.sgal .ops button{width:30px;height:30px;border-radius:50%;border:0;background:rgba(15,13,12,.85);color:var(--ink);font-size:14px}
+.sgal label{display:grid;place-items:center;border:1px dashed var(--line);border-radius:12px;aspect-ratio:1;color:var(--mute);font-size:26px;cursor:pointer}
+.sgal label input{display:none}
 .pausa{border:1px solid var(--bad);color:var(--bad);border-radius:16px;padding:9px 12px;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px;background:repeating-linear-gradient(135deg,rgba(238,139,116,.14) 0 8px,rgba(238,139,116,.04) 8px 16px)}
 .pausa b{font-weight:600}
 .sug{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow-y:auto}
@@ -424,6 +431,15 @@ async function exportarRelatorio(compartilhar) {
   if (compartilhar && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Relatório ' + P.titulo }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
 }
+/* ---------- site editável ---------- */
+const siteC = () => conf.site || {};
+function galeriaSite(k, max) {
+  const l = siteC()[k] || [];
+  return `<div class="sgal">${l.map((u, i) => `<div><img src="${esc(u)}" alt="" loading="lazy"><span class="ops">${i ? `<button data-act="mvsite" data-k="${k}" data-i="${i}" aria-label="Mover para a esquerda">‹</button>` : ''}<button data-act="rmsite" data-k="${k}" data-i="${i}" aria-label="Tirar do site">×</button></span></div>`).join('')}
+    ${l.length < max ? `<label aria-label="Adicionar foto">+<input type="file" accept="image/*" data-site="${k}"></label>` : ''}</div>`;
+}
+async function salvarSite(patch) { await salvarConf({ site: { ...siteC(), ...patch } }); }
+const pathSite = u => (String(u).split('/object/public/site/')[1] || '').split('?')[0];
 const HOR = Array.from({ length: 37 }, (_, i) => th(360 + i * 30));
 const selH = (v, a) => `<select ${a}>${(HOR.includes(v) ? HOR : [v, ...HOR]).map(h => `<option ${h === v ? 'selected' : ''}>${h}</option>`).join('')}</select>`;
 function pAjustes() {
@@ -443,6 +459,13 @@ function pAjustes() {
       <label class="f" for="ant">Antecedência mínima<select id="ant" data-ch="conf" data-k="antecedencia">${[0, 1, 2, 3, 4, 12, 24].map(v => `<option value="${v}" ${conf.antecedencia == v ? 'selected' : ''}>${v ? v + ' h' : 'nenhuma'}</option>`).join('')}</select></label>
       <label class="f" for="rsob">Retorno da sobrancelha (dias)<input id="rsob" type="number" min="7" max="90" data-ch="conf" data-k="retorno_sob" value="${conf.retorno_sob}"></label>
       <label class="f" for="meta">Meta do mês (R$)<input id="meta" type="number" min="0" step="50" data-ch="conf" data-k="meta" value="${+conf.meta}"></label></div></div>
+    <div class="box"><h3>Meu site</h3><p class="hint" style="margin-top:-6px">O que as clientes veem em ${esc(location.host)}.</p>
+      <button class="sw2" role="switch" data-act="avisoon" aria-checked="${!!siteC().aviso_on}"><span class="trk"></span>Aviso no topo do site</button>
+      ${siteC().aviso_on ? `<label class="f" for="saviso">Texto do aviso<input id="saviso" type="text" maxlength="90" data-site-t="aviso" value="${esc(siteC().aviso || '')}" placeholder="Agenda de janeiro aberta! Garanta seu horário."></label>` : ''}
+      <div class="ph" style="margin:0;align-items:center"><span>Foto de capa</span><span class="acts">${siteC().capa ? '<button class="btn ghost sm" data-act="rmcapa">Voltar à original</button>' : ''}<label class="btn ghost sm">Trocar<input type="file" accept="image/*" data-site="capa"></label></span></div>
+      <label class="f" for="sfrase">Frase da capa (vazio = "Seu olhar, no seu horário.")<input id="sfrase" type="text" maxlength="60" data-site-t="frase" value="${esc(siteC().frase || '')}"></label>
+      <p>Galeria de trabalhos</p>${galeriaSite('galeria', 24)}<p class="hint">Dá para mandar as fotos de antes e depois direto da ficha da cliente.</p>
+      <p>Certificados</p>${galeriaSite('certs', 12)}</div>
     <div class="box"><h3>Fidelidade</h3><button class="sw2" role="switch" data-act="fidon" aria-checked="${conf.fid_on}"><span class="trk"></span>Cartão fidelidade ligado</button>
       ${conf.fid_on ? `<div class="g2"><label class="f" for="fmeta">A cada quantos atendimentos<select id="fmeta" data-ch="conf" data-k="fid_meta">${[5, 6, 8, 10, 12, 15].map(v => `<option value="${v}" ${conf.fid_meta == v ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <label class="f" for="fpre">Prêmio<input id="fpre" type="text" maxlength="60" data-ch="conf" data-k="fid_premio" value="${esc(conf.fid_premio)}"></label></div>` : ''}</div>
@@ -722,6 +745,10 @@ document.addEventListener('click', async e => {
   }
   else if (A === 'verficha') { sheet = { t: 'verficha', id: +D.id }; renderSheet(); }
   else if (A === 'lembrou') { const a = ag.find(x => x.id === +D.id); a.lembrete = true; sb.from('agendamentos').update({ lembrete: true }).eq('id', a.id).then(() => {}); setTimeout(render, 300); }
+  else if (A === 'avisoon') { await salvarSite({ aviso_on: !siteC().aviso_on }); render(); }
+  else if (A === 'rmcapa') { const old = siteC().capa; await salvarSite({ capa: null }); if (pathSite(old)) sb.storage.from('site').remove([pathSite(old)]); render(); }
+  else if (A === 'rmsite') { const l = [...(siteC()[D.k] || [])], [u] = l.splice(+D.i, 1); await salvarSite({ [D.k]: l }); if (pathSite(u)) sb.storage.from('site').remove([pathSite(u)]); render(); R.toast('Foto tirada do site'); }
+  else if (A === 'mvsite') { const l = [...(siteC()[D.k] || [])], i = +D.i; [l[i - 1], l[i]] = [l[i], l[i - 1]]; await salvarSite({ [D.k]: l }); render(); }
   else if (A === 'cview') { cview = D.v; render(); }
   else if (A === 'entregue') {
     const c = C[+D.id], n = (c.premios || 0) + 1, { error } = await sb.from('clientes').update({ premios: n }).eq('id', c.id);
@@ -767,6 +794,15 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', async e => {
   const el = e.target;
+  if (el.dataset.site && el.files && el.files[0]) {
+    const k = el.dataset.site, f = el.files[0]; el.value = ''; R.toast('Enviando foto…');
+    try { const u = await subirSite(await reduzir(f, 1600), k); if (!u) return;
+      if (k === 'capa') { const old = siteC().capa; await salvarSite({ capa: u }); if (pathSite(old)) sb.storage.from('site').remove([pathSite(old)]); }
+      else await salvarSite({ [k]: [...(siteC()[k] || []), u] });
+      render(); R.toast('Foto no site'); } catch (e) { console.error(e); R.toast('Não consegui enviar a foto.'); }
+    return;
+  }
+  if (el.dataset.siteT) { await salvarSite({ [el.dataset.siteT]: el.value.trim() }); R.toast('Salvo no site'); return; }
   if (el.dataset.up && el.files && el.files[0]) { subirFoto(el.files[0], +el.dataset.c, el.dataset.up, el.dataset.ag ? +el.dataset.ag : null); el.value = ''; return; }
   if (el.dataset.pf === 'ini' || el.dataset.pf === 'fim') { sheet[el.dataset.pf] = el.value; return; }
   const k = el.dataset.ch; if (!k) return;

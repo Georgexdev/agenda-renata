@@ -51,6 +51,11 @@ body{background-image:radial-gradient(ellipse 80% 45% at 25% 0%,#3A2C1C 0%,trans
 .ticket .t1{padding:20px;display:flex;flex-direction:column;gap:6px}
 .ticket .t1 h3{font-size:30px}
 .ticket .t2{border-top:2px dashed var(--line);padding:14px 20px;display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mute);flex-wrap:wrap}
+.aviso{background:var(--acc);color:var(--acc-ink);text-align:center;font-weight:600;font-size:14px;padding:9px 16px}
+.gal{margin-top:56px;display:flex;flex-direction:column;gap:16px}
+.gal h2{font-size:clamp(28px,4vw,38px)}
+.gal .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.gal img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px;border:1px solid var(--line)}
 .precos{margin-top:56px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
 .precos h3{font-size:24px;margin-bottom:6px}
 .pl{display:flex;align-items:baseline;gap:10px;padding:8px 0;font-size:15px}
@@ -63,6 +68,7 @@ footer a{color:var(--acc-txt)}
 </style>
 </head>
 <body>
+<div class="aviso" id="aviso" hidden></div>
 <div class="wrap">
   <header class="top">
     <img src="/img/mono.png" alt="Renata Reis Beauty">
@@ -71,8 +77,8 @@ footer a{color:var(--acc-txt)}
   <div class="grid">
     <section class="hero">
       <div class="photo">
-        <img src="/img/renata.jpg" alt="Renata Reis segurando pinças e pentes de sobrancelha">
-        <div class="cap"><h1>Seu olhar, <i>no seu horário.</i></h1></div>
+        <img id="capa" src="/img/renata.jpg" alt="Renata Reis segurando pinças e pentes de sobrancelha">
+        <div class="cap"><h1 id="frase">Seu olhar, <i>no seu horário.</i></h1></div>
       </div>
       <div class="live" id="live"><span class="dot"></span><span>Carregando horários…</span></div>
       <ul class="facts"><li>Somente com hora marcada</li><li>Aceita Pix</li><li>Confirmação no WhatsApp</li><li>Salvador – BA</li></ul>
@@ -80,6 +86,8 @@ footer a{color:var(--acc-txt)}
     <section class="book" id="book" aria-label="Agendar horário"><div class="load">Carregando…</div></section>
   </div>
   <section class="precos" id="precos" aria-label="Tabela de valores"></section>
+  <section class="gal" id="galeria" aria-label="Trabalhos" hidden></section>
+  <section class="gal" id="certs" aria-label="Certificados" hidden></section>
   <footer>
     <span>Renata Reis Beauty · Salvador – BA</span>
     <span>WhatsApp <a href="https://wa.me/5571992335237" target="_blank" rel="noopener">(71) 99233-5237</a> · <a href="https://instagram.com/renatareisbeauty" target="_blank" rel="noopener">@renatareisbeauty</a></span>
@@ -117,6 +125,17 @@ function renderLive() {
 }
 function renderPrecos() {
   $('precos').innerHTML = CATS.map(c => `<div class="box"><h3>${esc(c)}</h3>${SVC.filter(s => s.cat === c).map(s => `<div class="pl"><span>${esc(s.nome)}<small>${fdur(s.dur)}${s.prazo ? ' · manutenção até ' + s.prazo + ' dias' : ''}</small></span><span></span><b>${brl(s.preco)}</b></div>`).join('')}</div>`).join('');
+}
+// o que a Renata muda pelo painel: aviso, capa, frase, galeria e certificados
+function renderSite() {
+  const st = conf.site || {};
+  if (st.aviso_on && st.aviso) { $('aviso').textContent = st.aviso; $('aviso').hidden = false; }
+  if (st.capa) { $('capa').src = st.capa; $('capa').alt = 'Renata Reis Beauty'; }
+  if (st.frase) $('frase').textContent = st.frase;
+  [['galeria', 'Trabalhos', 'Trabalho da Renata'], ['certs', 'Certificados', 'Certificado']].forEach(([k, t, alt]) => {
+    const l = st[k] || [], el = $(k); if (!l.length) return;
+    el.innerHTML = `<h2>${t}</h2><div class="g">${l.map((u, i) => `<img src="${esc(u)}" alt="${alt} ${i + 1}" loading="lazy">`).join('')}</div>`; el.hidden = false;
+  });
 }
 function render() {
   const tit = ['', 'Qual serviço?', 'Escolha o dia e a hora', 'Seus dados', 'Pedido enviado!'][b.step];
@@ -235,7 +254,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'rtel') { e.preventDefault(); recog(); } });
 
-carregar().then(() => { render(); renderLive(); renderPrecos(); })
+carregar().then(() => { render(); renderLive(); renderPrecos(); renderSite(); })
   .catch(err => { console.error(err); $('book').innerHTML = `<div class="bbody"><div class="empty"><b>Não consegui carregar a agenda agora.</b><span class="mute">Tente atualizar a página ou agende pelo WhatsApp.</span><a class="btn wa" href="https://wa.me/${R.cfg.RENATA_WHATSAPP}" target="_blank" rel="noopener">${R.WAI}Falar no WhatsApp</a></div></div>`; $('live').hidden = true; });
 }
 </script>
