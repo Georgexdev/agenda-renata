@@ -1,6 +1,8 @@
 /* Funções compartilhadas entre o site da cliente e o painel da Renata. */
 window.RR = (() => {
   const cfg = window.RR_CONFIG;
+  // convite ou troca de senha: o link do e-mail chega com type=invite/recovery
+  const tipoLink = (location.hash.match(/type=(invite|recovery)/) || [])[1] || null;
   const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
     auth: { persistSession: true, autoRefreshToken: true }
   });
@@ -88,6 +90,6 @@ window.RR = (() => {
     t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 4500);
   }
 
-  return { sb, cfg, mk, hoje, iso, parse, add, diff, HI, agoraMin, DS, DL, MS, ML, ddmm, nomeDia, cap, tm, th, fdur, brl, esc,
+  return { sb, cfg, tipoLink, mk, hoje, iso, parse, add, diff, HI, agoraMin, DS, DL, MS, ML, ddmm, nomeDia, cap, tm, th, fdur, brl, esc,
     soDig, normTel, ftel, wa, ini, primeiro, faixas, horarios, retornos, WAI, toast };
 })();

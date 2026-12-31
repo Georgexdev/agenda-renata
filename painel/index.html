@@ -416,19 +416,42 @@ document.addEventListener('change', async e => {
 document.addEventListener('change', e => { if (e.target.dataset.nf === 'data') { sheet.data = e.target.value; sheet.hora = ''; renderSheet(); } });
 
 /* ---------- login e início ---------- */
-function telaLogin(msg) {
+function telaLogin(msg, ok) {
   $('root').innerHTML = `<form class="login" id="lf"><img src="/img/mono.png" alt="Renata Reis Beauty"><h1>Agenda Renata</h1>
   <label class="f" for="le">E-mail<input id="le" type="email" autocomplete="username" required></label>
   <label class="f" for="lp">Senha<input id="lp" type="password" autocomplete="current-password" required></label>
-  ${msg ? `<p class="bad" style="font-size:14px">${esc(msg)}</p>` : ''}<button class="btn full" type="submit">Entrar</button></form>`;
+  ${msg ? `<p class="${ok ? 'ok' : 'bad'}" style="font-size:14px">${esc(msg)}</p>` : ''}<button class="btn full" type="submit">Entrar</button>
+  <button class="lnk" type="button" id="esq" style="align-self:center">Esqueci minha senha</button></form>`;
   $('lf').addEventListener('submit', async ev => {
     ev.preventDefault(); const { error } = await sb.auth.signInWithPassword({ email: $('le').value.trim(), password: $('lp').value });
     if (error) telaLogin('E-mail ou senha incorretos.'); else iniciar();
   });
+  $('esq').addEventListener('click', async () => {
+    const em = $('le').value.trim(); if (!em) return telaLogin('Digite seu e-mail e toque de novo em "Esqueci minha senha".');
+    const { error } = await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin + '/painel/' });
+    telaLogin(error ? 'Não consegui enviar agora. Tente em alguns minutos.' : 'Enviamos um link para o seu e-mail. Abra pelo celular para criar a senha nova.', !error);
+  });
 }
+function telaSenha(msg) {
+  $('root').innerHTML = `<form class="login" id="sf"><img src="/img/mono.png" alt="Renata Reis Beauty"><h1>Crie sua senha</h1>
+  <p class="hint" style="text-align:center">É com ela que você entra no painel. Use pelo menos 8 caracteres.</p>
+  <label class="f" for="s1">Senha nova<input id="s1" type="password" autocomplete="new-password" minlength="8" required></label>
+  <label class="f" for="s2">Repita a senha<input id="s2" type="password" autocomplete="new-password" minlength="8" required></label>
+  ${msg ? `<p class="bad" style="font-size:14px">${esc(msg)}</p>` : ''}<button class="btn full" type="submit">Salvar e entrar</button></form>`;
+  $('sf').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    if ($('s1').value.length < 8) return telaSenha('A senha precisa ter pelo menos 8 caracteres.');
+    if ($('s1').value !== $('s2').value) return telaSenha('As duas senhas não estão iguais.');
+    const { error } = await sb.auth.updateUser({ password: $('s1').value });
+    if (error) return telaSenha('Não consegui salvar. O link pode ter expirado: peça outro em "Esqueci minha senha".');
+    history.replaceState(null, '', '/painel/'); iniciar();
+  });
+}
+let pedirSenha = !!R.tipoLink;
 async function iniciar() {
   const { data } = await sb.auth.getSession(); user = data.session?.user || null;
-  if (!user) return telaLogin();
+  if (!user) return telaLogin(R.tipoLink ? 'Este link expirou. Digite seu e-mail e toque em "Esqueci minha senha" para receber outro.' : '');
+  if (pedirSenha) { pedirSenha = false; return telaSenha(); }
   try { await carregar(); } catch (e) { console.error(e); $('root').innerHTML = '<div class="load">Não consegui carregar. Confira a internet e abra de novo.</div>'; return; }
   const q = new URLSearchParams(location.search); if (q.get('ag')) sheet = { t: 'ag', id: +q.get('ag') };
   render();
