@@ -62,3 +62,4 @@ label.f{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mu
 .sw2[aria-checked=true] .trk::after{transform:translateX(18px);background:var(--acc-ink)}
 .load{padding:40px 0;text-align:center;color:var(--mute)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.sw2{text-align:left}
