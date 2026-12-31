@@ -279,6 +279,7 @@ function cartaoFid(c) {
       : `<p style="font-size:14px">Faltam <b>${x.m - x.prog}</b> visita${x.m - x.prog > 1 ? 's' : ''} para: <span class="gold">${esc(conf.fid_premio)}</span></p>`}</div>`;
 }
 const msgPremio = c => `Oi ${primeiro(c.nome)}! Você completou ${conf.fid_meta} atendimentos comigo e ganhou: ${conf.fid_premio}. É só usar no seu próximo horário. Obrigada pela confiança! Renata`;
+const regraFalta = n => conf.faltas_bloqueio && n >= conf.faltas_bloqueio ? '<br><span class="bad">Bloqueada de agendar pelo site (regra automática).</span>' : conf.faltas_sinal && n >= conf.faltas_sinal ? '<br><span class="gold">O site já pede sinal para ela (regra automática).</span>' : '';
 function pFidelidade() {
   const pr = conf.fid_on ? cli.filter(c => fid(c).pend > 0) : [], mes = hoje().getMonth() + 1, dia = hoje().getDate();
   const ani = cli.filter(c => c.nascimento && +c.nascimento.slice(5, 7) === mes).sort((x, y) => x.nascimento.slice(8).localeCompare(y.nascimento.slice(8)));
@@ -293,9 +294,11 @@ function pClientes() {
   const c = cliSel && C[cliSel];
   let ficha = '';
   if (c) {
-    const h = ag.filter(a => a.cliente_id === c.id).sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora)), fe = h.filter(a => a.status === 'feito');
+    const h = ag.filter(a => a.cliente_id === c.id).sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora)), fe = h.filter(a => a.status === 'feito'), nf = h.filter(a => a.status === 'faltou').length;
     ficha = `<div class="box"><div class="ri" style="grid-template-columns:52px minmax(0,1fr) auto"><span class="av" style="width:52px;height:52px;font-size:18px" aria-hidden="true">${esc(ini(c.nome))}</span><p><b style="font-size:19px">${esc(c.nome)}</b><br>${esc(ftel(c.tel))}</p>${waBtn(c.tel, 'Oi ' + primeiro(c.nome) + '!', 'WhatsApp')}</div>
-      <div class="stats3"><div><span>Visitas</span><b>${fe.length}</b></div><div><span>Total gasto</span><b>${brl(fe.reduce((n, a) => n + val(a), 0))}</b></div><div><span>Última</span><b>${fe.length ? ddmm(fe[0].data) : '–'}</b></div></div>
+      <div class="stats3"><div><span>Visitas</span><b>${fe.length}</b></div><div><span>Total gasto</span><b>${brl(fe.reduce((n, a) => n + val(a), 0))}</b></div><div><span>Faltas</span><b class="${nf ? 'bad' : ''}">${nf}</b></div></div>
+      ${nf || c.exigir_sinal ? `<div class="card" style="cursor:default;border-color:var(--bad)"><p>${nf ? `<b style="color:var(--ink)">${nf} falta${nf > 1 ? 's' : ''}</b>: ${h.filter(a => a.status === 'faltou').slice(0, 4).map(a => ddmm(a.data)).join(' · ')}` : 'Sem faltas'}${regraFalta(nf)}</p>
+        <button class="sw2" role="switch" data-act="exsinal" data-id="${c.id}" aria-checked="${!!c.exigir_sinal}"><span class="trk"></span>Pedir sinal pelo Pix para ela agendar</button></div>` : ''}
       ${cartaoFid(c)}
       ${retDe(c).map(r => `<p style="font-size:15px">${r.tipo === 'cil' ? 'Manutenção ' + esc(S[r.tec]?.nome || '') : 'Retorno da sobrancelha'}: ${r.marcado ? `<span class="ok">marcada ${esc(nomeDia(r.marcado.data))}</span>` : `<b class="${r.dias < 0 ? 'bad' : 'gold'}">${r.dias < 0 ? 'atrasada desde ' + ddmm(r.due) : 'até ' + ddmm(r.due)}</b>`}</p>`).join('')}
       <label class="f" for="notas">Anotações (curvatura, espessura, preferências)<textarea id="notas" data-f="notas" data-id="${c.id}">${esc(c.notas)}</textarea></label>
@@ -466,12 +469,16 @@ function pAjustes() {
       <label class="f" for="sfrase">Frase da capa (vazio = "Seu olhar, no seu horário.")<input id="sfrase" type="text" maxlength="60" data-site-t="frase" value="${esc(siteC().frase || '')}"></label>
       <p>Galeria de trabalhos</p>${galeriaSite('galeria', 24)}<p class="hint">Dá para mandar as fotos de antes e depois direto da ficha da cliente.</p>
       <p>Certificados</p>${galeriaSite('certs', 12)}</div>
+    <div class="box"><h3>Faltas</h3><p class="hint" style="margin-top:-6px">Vale para todas as clientes que marcam pelo site.</p><div class="g2">
+      <label class="f" for="fsin">Pedir sinal a partir de<select id="fsin" data-ch="conf" data-k="faltas_sinal">${[0, 1, 2, 3, 4].map(v => `<option value="${v}" ${conf.faltas_sinal == v ? 'selected' : ''}>${v ? v + ' falta' + (v > 1 ? 's' : '') : 'nunca'}</option>`).join('')}</select></label>
+      <label class="f" for="fblo">Bloquear agendamento pelo site com<select id="fblo" data-ch="conf" data-k="faltas_bloqueio">${[0, 2, 3, 4, 5].map(v => `<option value="${v}" ${conf.faltas_bloqueio == v ? 'selected' : ''}>${v ? v + ' faltas' : 'nunca'}</option>`).join('')}</select></label></div>
+      ${conf.faltas_sinal && !conf.chave_pix ? '<p class="hint gold">Cadastre a chave Pix em "Sinal pelo Pix" para a cliente saber para onde mandar.</p>' : ''}</div>
     <div class="box"><h3>Fidelidade</h3><button class="sw2" role="switch" data-act="fidon" aria-checked="${conf.fid_on}"><span class="trk"></span>Cartão fidelidade ligado</button>
       ${conf.fid_on ? `<div class="g2"><label class="f" for="fmeta">A cada quantos atendimentos<select id="fmeta" data-ch="conf" data-k="fid_meta">${[5, 6, 8, 10, 12, 15].map(v => `<option value="${v}" ${conf.fid_meta == v ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <label class="f" for="fpre">Prêmio<input id="fpre" type="text" maxlength="60" data-ch="conf" data-k="fid_premio" value="${esc(conf.fid_premio)}"></label></div>` : ''}</div>
     <div class="box"><h3>Sinal pelo Pix</h3><p class="hint" style="margin-top:-6px">Opcional. A cliente vê o valor e a sua chave antes de confirmar.</p>
       <button class="sw2" role="switch" data-act="sinal" aria-checked="${conf.sinal}"><span class="trk"></span>Pedir sinal</button>
-      ${conf.sinal ? `<div class="g2"><label class="f" for="vs">Valor (R$)<input id="vs" type="number" min="0" step="5" data-ch="conf" data-k="valor_sinal" value="${+conf.valor_sinal}"></label><label class="f" for="ch">Chave Pix<input id="ch" type="text" data-ch="conf" data-k="chave_pix" value="${esc(conf.chave_pix || '')}"></label></div>` : ''}</div>
+      ${conf.sinal || conf.faltas_sinal ? `<div class="g2"><label class="f" for="vs">Valor (R$)<input id="vs" type="number" min="0" step="5" data-ch="conf" data-k="valor_sinal" value="${+conf.valor_sinal}"></label><label class="f" for="ch">Chave Pix<input id="ch" type="text" data-ch="conf" data-k="chave_pix" value="${esc(conf.chave_pix || '')}"></label></div>` : ''}</div>
     <div class="box"><h3>Conta</h3><p class="hint">Entrou como <b>${esc(usuarioDe(user?.email))}</b></p><p class="hint">Link para as clientes: <b>${esc(location.origin)}</b></p><div class="acts"><button class="btn ghost sm" data-act="copiar">Copiar link do site</button><button class="btn ghost sm" data-act="senha">Trocar senha</button><button class="btn ghost sm" data-act="sair">Sair</button></div></div></div></div>`;
 }
 function renderApp() {
@@ -749,6 +756,7 @@ document.addEventListener('click', async e => {
   else if (A === 'rmcapa') { const old = siteC().capa; await salvarSite({ capa: null }); if (pathSite(old)) sb.storage.from('site').remove([pathSite(old)]); render(); }
   else if (A === 'rmsite') { const l = [...(siteC()[D.k] || [])], [u] = l.splice(+D.i, 1); await salvarSite({ [D.k]: l }); if (pathSite(u)) sb.storage.from('site').remove([pathSite(u)]); render(); R.toast('Foto tirada do site'); }
   else if (A === 'mvsite') { const l = [...(siteC()[D.k] || [])], i = +D.i; [l[i - 1], l[i]] = [l[i], l[i - 1]]; await salvarSite({ [D.k]: l }); render(); }
+  else if (A === 'exsinal') { const c = C[+D.id], v = !c.exigir_sinal, { error } = await sb.from('clientes').update({ exigir_sinal: v }).eq('id', c.id); if (error) return R.toast('Não consegui salvar.'); c.exigir_sinal = v; render(); }
   else if (A === 'cview') { cview = D.v; render(); }
   else if (A === 'entregue') {
     const c = C[+D.id], n = (c.premios || 0) + 1, { error } = await sb.from('clientes').update({ premios: n }).eq('id', c.id);
