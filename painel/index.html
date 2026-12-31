@@ -202,6 +202,16 @@ function radar() {
     return `<div class="ri"><span class="av" aria-hidden="true">${esc(ini(c.nome))}</span><p><b>${esc(c.nome)}</b><br>${esc(S[r.svc].nome)} · <span class="${r.dias < 0 ? 'bad' : ''}">${r.dias < 0 ? 'atrasada ' + (-r.dias) + ' d' : r.dias === 0 ? 'vence hoje' : 'vence em ' + r.dias + ' d'}</span></p>${waBtn(c.tel, msg, 'Chamar')}</div>`;
   }).join('');
 }
+/* ---------- lembretes da véspera ---------- */
+const amanha = () => iso(add(hoje(), 1));
+const paraLembrar = () => doDia(amanha()).filter(a => a.status === 'novo' || a.status === 'confirmado');
+function listaLembretes() {
+  const l = paraLembrar();
+  if (!l.length) return '<p class="mute" style="font-size:14px">Nenhuma cliente marcada para amanhã.</p>';
+  return l.map(a => { const c = C[a.cliente_id] || { nome: '', tel: '' };
+    return `<div class="ri"><span class="av" aria-hidden="true">${esc(ini(c.nome))}</span><p><b>${esc(c.nome)}</b><br>${a.hora} · ${esc(nomeSvcs(a))}${a.status === 'novo' ? ' · <span class="gold">ainda não confirmado</span>' : ''}</p>
+      ${a.lembrete ? '<span class="ok" style="font-size:13px">✓ enviado</span>' : `<a class="btn wa sm" href="${R.wa(c.tel, msgCliente(a, 'lembrete'))}" target="_blank" rel="noopener" data-act="lembrou" data-id="${a.id}">${R.WAI}Enviar</a>`}</div>`; }).join('');
+}
 function listaEspera() {
   if (!esp.length) return '<p class="mute" style="font-size:14px">Ninguém na lista de espera.</p>';
   return esp.map(e => {
@@ -227,7 +237,8 @@ function pHoje() {
   ${novos.length ? `<button class="alert" data-act="vernovos"><span class="n">${novos.length}</span><span style="flex:1"><b>Pedido${novos.length > 1 ? 's' : ''} novo${novos.length > 1 ? 's' : ''} pelo site</b>Toque para confirmar</span><span aria-hidden="true">›</span></button>` : ''}
   ${kpis()}
   <div class="cols"><div class="box"><h3>Seu dia</h3>${hj.length || pausasDe(R.HI()).length ? `<div class="tl">${linhaDia(R.HI(), hj)}</div>` : `<div class="empty">${R.faixas(conf, R.HI()).length ? 'Nenhuma cliente marcada hoje.' : 'Hoje está fechado na sua agenda.'}</div>`}</div>
-  <div class="stack"><div class="box"><h3>Hora de voltar</h3><p class="hint" style="margin-top:-6px">Manutenção ou retorno chegando. A mensagem já vai pronta.</p>${radar()}</div>
+  <div class="stack">${paraLembrar().length ? `<div class="box"><h3>Lembretes de amanhã</h3><p class="hint" style="margin-top:-6px">Cada botão abre o WhatsApp com a mensagem pronta. Às 18h chega o aviso.</p>${listaLembretes()}</div>` : ''}
+  <div class="box"><h3>Hora de voltar</h3><p class="hint" style="margin-top:-6px">Manutenção ou retorno chegando. A mensagem já vai pronta.</p>${radar()}</div>
   <div class="box"><h3>Lista de espera</h3>${listaEspera()}</div></div></div>`;
 }
 function pAgenda() {
@@ -425,7 +436,7 @@ function pAjustes() {
     <div class="box"><h3>Serviços e preços</h3><p class="hint" style="margin-top:-6px">Duração em minutos. Desligue o que não quer mostrar no site.</p>
       <div>${SVC.map(s => `<div class="svrow"><span>${esc(s.nome)}<br><small class="mute">${esc(s.cat)}</small></span><label class="f" style="font-size:12px">R$<input type="number" min="0" step="1" value="${+s.preco}" data-ch="svc" data-id="${esc(s.id)}" data-k="preco"></label><label class="f" style="font-size:12px">Min<input type="number" min="5" step="5" value="${s.dur}" data-ch="svc" data-id="${esc(s.id)}" data-k="dur"></label><button class="sw2" role="switch" data-act="svcat" data-id="${esc(s.id)}" aria-checked="${s.ativo}" aria-label="Mostrar ${esc(s.nome)} no site"><span class="trk"></span></button></div>`).join('')}</div></div></div>
   <div class="stack"><div class="box"><h3>Notificações</h3>
-      ${pushOk ? `<p class="ok">Ativadas neste celular.</p><button class="btn ghost sm" data-act="testepush" style="align-self:flex-start">Mandar notificação de teste</button>` : `<p class="hint">Você recebe um aviso quando chegar agendamento ou alguém entrar na lista de espera, e um resumo do dia às 7h.</p><button class="btn sm" data-act="push" style="align-self:flex-start">Ativar neste celular</button>`}</div>
+      ${pushOk ? `<p class="ok">Ativadas neste celular.</p><button class="btn ghost sm" data-act="testepush" style="align-self:flex-start">Mandar notificação de teste</button>` : `<p class="hint">Você recebe um aviso quando chegar agendamento ou alguém entrar na lista de espera, um resumo do dia às 7h e os lembretes de amanhã às 18h.</p><button class="btn sm" data-act="push" style="align-self:flex-start">Ativar neste celular</button>`}</div>
     <div class="box"><h3>Regras da agenda</h3><div class="g2">
       <label class="f" for="buf">Intervalo entre clientes<select id="buf" data-ch="conf" data-k="buffer">${[0, 5, 10, 15, 20, 30].map(v => `<option value="${v}" ${conf.buffer == v ? 'selected' : ''}>${v} min</option>`).join('')}</select></label>
       <label class="f" for="pas">Horários de quanto em quanto<select id="pas" data-ch="conf" data-k="passo">${[10, 15, 20, 30, 60].map(v => `<option value="${v}" ${conf.passo == v ? 'selected' : ''}>${v} min</option>`).join('')}</select></label>
@@ -460,7 +471,7 @@ function renderSheet() {
     <div class="card" style="cursor:default"><b style="font-size:17px">${esc(cap(nomeDia(a.data)))}, ${a.hora} às ${th(tm(a.hora) + a.dur)}</b><p>${esc(nomeSvcs(a))} · ${brl(a.valor)}</p>${a.obs ? `<span class="nt">Obs.: ${esc(a.obs)}</span>` : ''}${c.notas ? `<span class="nt">${esc(c.notas)}</span>` : ''}<p>${esc(ftel(c.tel))} · ${a.origem === 'site' ? 'Marcado pelo site' : 'Marcado por você'}${a.sinal ? ' · <span class="gold">sinal pedido</span>' : ''}</p>${a.status === 'feito' && a.pagamento ? `<p class="ok">Recebido ${brl(val(a))} no ${PAG[a.pagamento]}</p>` : ''}</div>
     <div class="acts">
       ${a.status === 'novo' ? `<button class="btn" data-act="st" data-id="${a.id}" data-s="confirmado">Confirmar</button><button class="btn ghost" data-act="st" data-id="${a.id}" data-s="cancelado">Recusar</button>` : ''}
-      ${a.status === 'confirmado' ? `${waBtn(c.tel, msgCliente(a, a.data === R.HI() || diff(a.data, R.HI()) === 1 ? 'lembrete' : 'confirma'), a.data === R.HI() || diff(a.data, R.HI()) === 1 ? 'Mandar lembrete' : 'Mandar confirmação')}<button class="btn sm" data-act="concluir" data-id="${a.id}">Concluir</button><button class="btn ghost sm" data-act="st" data-id="${a.id}" data-s="faltou">Faltou</button>` : ''}
+      ${a.status === 'confirmado' ? `${a.lembrete ? '<span class="ok" style="font-size:13px;align-self:center">✓ lembrete enviado</span>' : ''}${waBtn(c.tel, msgCliente(a, a.data === R.HI() || diff(a.data, R.HI()) === 1 ? 'lembrete' : 'confirma'), a.data === R.HI() || diff(a.data, R.HI()) === 1 ? 'Mandar lembrete' : 'Mandar confirmação')}<button class="btn sm" data-act="concluir" data-id="${a.id}">Concluir</button><button class="btn ghost sm" data-act="st" data-id="${a.id}" data-s="faltou">Faltou</button>` : ''}
       ${a.status === 'cancelado' && a.origem === 'site' ? waBtn(c.tel, msgCliente(a, 'recusa'), 'Avisar a cliente') : ''}
       ${(a.status === 'feito' || a.status === 'faltou') ? `<button class="btn ghost sm" data-act="st" data-id="${a.id}" data-s="confirmado">Desfazer</button>` : ''}
     </div>
@@ -543,6 +554,8 @@ function renderSheet() {
     <p class="hint">Leu os cuidados e autorizou o procedimento. Assinatura:</p>
     <div style="background:var(--raise);border-radius:14px;min-height:110px;display:grid;place-items:center">${sheet.ass ? `<img src="${sheet.ass}" alt="Assinatura de ${esc(fi.nome)}" style="width:100%">` : '<span class="mute">Carregando assinatura…</span>'}</div>`;
     if (!sheet.ass) sb.from('fichas').select('assinatura').eq('id', fi.id).single().then(({ data }) => { if (sheet && sheet.t === 'verficha' && data) { sheet.ass = data.assinatura; renderSheet(); } });
+  } else if (sheet.t === 'lembretes') {
+    h = `<h2>Lembretes de amanhã</h2><p class="hint">${esc(cap(DL[parse(amanha()).getDay()]))}, ${ddmm(amanha())}. Cada botão abre o WhatsApp com a mensagem pronta.</p>${listaLembretes()}`;
   } else if (sheet.t === 'despesa') {
     h = `<h2>Lançar gasto</h2>
     <label class="f" for="dd">Descrição<input id="dd" type="text" maxlength="80" data-df="descricao" value="${esc(sheet.descricao)}" placeholder="Henna, cola, fios…"></label>
@@ -708,6 +721,7 @@ document.addEventListener('click', async e => {
     const site = { ...(conf.site || {}) }; site.galeria = [u, ...(site.galeria || [])].slice(0, 24); await salvarConf({ site }); R.toast('Foto colocada na galeria do site');
   }
   else if (A === 'verficha') { sheet = { t: 'verficha', id: +D.id }; renderSheet(); }
+  else if (A === 'lembrou') { const a = ag.find(x => x.id === +D.id); a.lembrete = true; sb.from('agendamentos').update({ lembrete: true }).eq('id', a.id).then(() => {}); setTimeout(render, 300); }
   else if (A === 'cview') { cview = D.v; render(); }
   else if (A === 'entregue') {
     const c = C[+D.id], n = (c.premios || 0) + 1, { error } = await sb.from('clientes').update({ premios: n }).eq('id', c.id);
@@ -782,7 +796,7 @@ async function iniciar() {
   const { data } = await sb.auth.getSession(); user = data.session?.user || null;
   if (!user) return telaLogin('');
   try { await carregar(); } catch (e) { console.error(e); $('root').innerHTML = '<div class="load">Não consegui carregar. Confira a internet e abra de novo.</div>'; return; }
-  const q = new URLSearchParams(location.search); if (q.get('ag')) sheet = { t: 'ag', id: +q.get('ag') };
+  const q = new URLSearchParams(location.search); if (q.get('ag')) sheet = { t: 'ag', id: +q.get('ag') }; if (q.get('ver') === 'lembretes') sheet = { t: 'lembretes' };
   render();
   sb.channel('mudancas').on('postgres_changes', { event: '*', schema: 'public', table: 'agendamentos' }, async p => {
     await carregar().catch(() => {}); render();
