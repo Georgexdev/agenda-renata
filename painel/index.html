@@ -97,6 +97,7 @@ nav.tabs .n{position:absolute;top:2px;left:calc(50% + 6px);background:var(--acc)
 .foto img{width:100%;height:100%;object-fit:cover}
 .foto span{position:absolute;left:6px;bottom:6px;font-size:11px;background:rgba(15,13,12,.85);border-radius:999px;padding:2px 8px;color:var(--ink)}
 label.btn input[type=file]{display:none}
+.dots{display:flex;flex-wrap:wrap;gap:6px}.dots i{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--acc)}.dots i.on{background:var(--acc)}
 .pausa{border:1px solid var(--bad);color:var(--bad);border-radius:16px;padding:9px 12px;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px;background:repeating-linear-gradient(135deg,rgba(238,139,116,.14) 0 8px,rgba(238,139,116,.04) 8px 16px)}
 .pausa b{font-weight:600}
 .sug{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow-y:auto}
@@ -116,7 +117,7 @@ label.btn input[type=file]{display:none}
 const R = window.RR, sb = R.sb, { esc, brl, fdur, tm, th, iso, add, hoje, parse, diff, ddmm, nomeDia, cap, DS, DL, MS, ML, normTel, ftel, ini, primeiro } = R;
 const $ = id => document.getElementById(id);
 let SVC = [], S = {}, conf = null, ag = [], cli = [], esp = [], C = {}, pausas = [], desp = [], fichas = [], fotos = [];
-let tab = 'hoje', sem = 0, mesOff = 0, cliSel = null, busca = '', sheet = null, installEvt = null, user = null;
+let tab = 'hoje', sem = 0, mesOff = 0, cview = 'lista', cliSel = null, busca = '', sheet = null, installEvt = null, user = null;
 const STL = { novo: 'Pedido novo', confirmado: 'Confirmado', feito: 'Concluído', faltou: 'Faltou', cancelado: 'Cancelado' };
 const vivo = a => a.status !== 'cancelado';
 const nomeSvcs = a => a.svcs.map(s => S[s] ? S[s].nome : s).join(' + ');
@@ -249,6 +250,25 @@ function linhaDia(d, l) {
   if (!it.length) return '<p class="mute" style="font-size:14px">Sem clientes.</p>';
   return it.sort((x, y) => x.h.localeCompare(y.h)).map(x => `<div class="ti"><div class="h">${x.h}</div>${x.html}</div>`).join('');
 }
+/* ---------- fidelidade ---------- */
+const feitosDe = c => ag.filter(a => a.cliente_id === c.id && a.status === 'feito').length;
+const fid = c => { const m = Math.max(1, +conf.fid_meta || 10), f = feitosDe(c); return { m, f, prog: f % m, pend: Math.max(0, Math.floor(f / m) - (c.premios || 0)) }; };
+function cartaoFid(c) {
+  if (!conf.fid_on) return '';
+  const x = fid(c);
+  return `<div class="card" style="cursor:default;border-color:var(--acc)"><p>Cartão fidelidade</p><div class="dots" aria-label="${x.prog} de ${x.m} visitas">${Array.from({ length: x.m }, (_, i) => `<i class="${i < x.prog ? 'on' : ''}"></i>`).join('')}</div>
+    ${x.pend ? `<p class="gold" style="font-size:14px"><b>Prêmio para entregar:</b> ${esc(conf.fid_premio)}</p><div class="acts">${waBtn(c.tel, msgPremio(c), 'Avisar')}<button class="btn ghost sm" data-act="entregue" data-id="${c.id}">Marcar como entregue</button></div>`
+      : `<p style="font-size:14px">Faltam <b>${x.m - x.prog}</b> visita${x.m - x.prog > 1 ? 's' : ''} para: <span class="gold">${esc(conf.fid_premio)}</span></p>`}</div>`;
+}
+const msgPremio = c => `Oi ${primeiro(c.nome)}! Você completou ${conf.fid_meta} atendimentos comigo e ganhou: ${conf.fid_premio}. É só usar no seu próximo horário. Obrigada pela confiança! Renata`;
+function pFidelidade() {
+  const pr = conf.fid_on ? cli.filter(c => fid(c).pend > 0) : [], mes = hoje().getMonth() + 1, dia = hoje().getDate();
+  const ani = cli.filter(c => c.nascimento && +c.nascimento.slice(5, 7) === mes).sort((x, y) => x.nascimento.slice(8).localeCompare(y.nascimento.slice(8)));
+  return `<div class="cols"><div class="box"><h3>Prêmios para entregar</h3>${!conf.fid_on ? '<p class="mute">A fidelidade está desligada. Ligue em Ajustes.</p>' : pr.length ? pr.map(c => `<div class="ri"><span class="av" aria-hidden="true">${esc(ini(c.nome))}</span><p><b>${esc(c.nome)}</b><br>completou ${feitosDe(c)} visitas</p><span class="acts">${waBtn(c.tel, msgPremio(c), 'Avisar')}<button class="x" data-act="entregue" data-id="${c.id}" aria-label="Prêmio de ${esc(c.nome)} entregue">✓</button></span></div>`).join('') : `<p class="mute">Ninguém completou ${conf.fid_meta} visitas ainda.</p>`}
+    <p class="hint">Regra atual: a cada ${conf.fid_meta} atendimentos concluídos, ${esc(conf.fid_premio)}. Mude em Ajustes.</p></div>
+  <div class="box"><h3>Aniversariantes de ${ML[mes - 1]}</h3>${ani.length ? ani.map(c => { const d = +c.nascimento.slice(8, 10); return `<div class="ri"><span class="av" aria-hidden="true">${esc(ini(c.nome))}</span><p><b>${esc(c.nome)}</b><br>${d === dia ? '<span class="gold">Hoje!</span>' : String(d).padStart(2, '0') + '/' + String(mes).padStart(2, '0')}</p>${waBtn(c.tel, `Feliz aniversário, ${primeiro(c.nome)}! Desejo um dia lindo pra você. Um beijo, Renata`, 'Parabéns')}</div>`; }).join('') : '<p class="mute">Nenhuma aniversariante cadastrada neste mês.</p>'}
+    <p class="hint">Coloque a data de aniversário em Editar, na ficha da cliente.</p></div></div>`;
+}
 function pClientes() {
   const q = busca.trim().toLowerCase(), qd = normTel(q);
   const l = cli.filter(c => !q || c.nome.toLowerCase().includes(q) || (qd.length >= 3 && c.tel.includes(qd)));
@@ -258,15 +278,19 @@ function pClientes() {
     const h = ag.filter(a => a.cliente_id === c.id).sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora)), fe = h.filter(a => a.status === 'feito');
     ficha = `<div class="box"><div class="ri" style="grid-template-columns:52px minmax(0,1fr) auto"><span class="av" style="width:52px;height:52px;font-size:18px" aria-hidden="true">${esc(ini(c.nome))}</span><p><b style="font-size:19px">${esc(c.nome)}</b><br>${esc(ftel(c.tel))}</p>${waBtn(c.tel, 'Oi ' + primeiro(c.nome) + '!', 'WhatsApp')}</div>
       <div class="stats3"><div><span>Visitas</span><b>${fe.length}</b></div><div><span>Total gasto</span><b>${brl(fe.reduce((n, a) => n + val(a), 0))}</b></div><div><span>Última</span><b>${fe.length ? ddmm(fe[0].data) : '–'}</b></div></div>
+      ${cartaoFid(c)}
       ${retDe(c).map(r => `<p style="font-size:15px">${r.tipo === 'cil' ? 'Manutenção ' + esc(S[r.tec]?.nome || '') : 'Retorno da sobrancelha'}: ${r.marcado ? `<span class="ok">marcada ${esc(nomeDia(r.marcado.data))}</span>` : `<b class="${r.dias < 0 ? 'bad' : 'gold'}">${r.dias < 0 ? 'atrasada desde ' + ddmm(r.due) : 'até ' + ddmm(r.due)}</b>`}</p>`).join('')}
       <label class="f" for="notas">Anotações (curvatura, espessura, preferências)<textarea id="notas" data-f="notas" data-id="${c.id}">${esc(c.notas)}</textarea></label>
-      <div class="acts"><button class="btn sm" data-act="novo" data-c="${c.id}">Novo agendamento</button><button class="btn ghost sm" data-act="editcli" data-id="${c.id}">Editar nome ou telefone</button></div>
+      <div class="acts"><button class="btn sm" data-act="novo" data-c="${c.id}">Novo agendamento</button><button class="btn ghost sm" data-act="editcli" data-id="${c.id}">Editar dados</button></div>
       <div class="stack" style="gap:10px"><div class="ph" style="margin:0;align-items:center"><h3 style="font-size:18px">Fotos</h3><span class="acts"><label class="btn ghost sm">+ Antes<input type="file" accept="image/*" data-up="antes" data-c="${c.id}"></label><label class="btn ghost sm">+ Depois<input type="file" accept="image/*" data-up="depois" data-c="${c.id}"></label></span></div>
         ${(() => { const l = fotos.filter(f => f.cliente_id === c.id); return l.length ? fotoGrid(l) : '<p class="mute" style="font-size:14px">Nenhuma foto ainda. Elas ficam guardadas só aqui no painel.</p>'; })()}</div>
       ${(() => { const l = fichas.filter(x => x.cliente_id === c.id); return l.length ? `<div class="hist"><h3 style="font-size:18px;margin-bottom:6px">Fichas de cuidados</h3>${l.map(x => `<div><span>${ddmm(x.criado.slice(0, 10))}/${x.criado.slice(2, 4)}${Object.entries(x.respostas).some(([k, v]) => v === 'sim') ? ' · <span class="gold">tem observações</span>' : ''}</span><button class="lnk" data-act="verficha" data-id="${x.id}">Ver</button></div>`).join('')}</div>` : ''; })()}
       <div class="hist"><h3 style="font-size:18px;margin-bottom:6px">Histórico</h3>${h.map(a => `<div><span>${ddmm(a.data)}/${a.data.slice(2, 4)} · ${esc(nomeSvcs(a))}</span><span class="mute">${a.status === 'feito' ? brl(val(a)) : STL[a.status]}</span></div>`).join('') || '<p class="mute">Sem atendimentos ainda.</p>'}</div></div>`;
   }
-  return `<div class="ph"><h1>Clientes</h1><span class="mute">${cli.length} no cadastro</span></div>
+  const topo = `<div class="ph"><h1>Clientes</h1><span class="mute">${cli.length} no cadastro</span></div>
+  <div class="chips" style="margin-bottom:14px"><button class="chip" data-act="cview" data-v="lista" aria-pressed="${cview === 'lista'}">Lista</button><button class="chip" data-act="cview" data-v="fid" aria-pressed="${cview === 'fid'}">Fidelidade e aniversários</button></div>`;
+  if (cview === 'fid') return topo + pFidelidade();
+  return topo + `
   <div class="cols"><div class="box"><label class="f" for="busca">Buscar por nome ou telefone<input id="busca" type="text" data-f="busca" value="${esc(busca)}" autocomplete="off"></label>
     <div>${l.slice(0, 80).map(x => `<button class="crow" data-act="ficha" data-id="${x.id}" aria-current="${x.id === cliSel}"><span class="av" aria-hidden="true">${esc(ini(x.nome))}</span><p><b>${esc(x.nome)}</b>${esc(ftel(x.tel))}</p></button>`).join('') || '<p class="mute">Nenhuma cliente encontrada.</p>'}</div></div>
   ${ficha || '<div class="box"><p class="mute">Escolha uma cliente para ver a ficha.</p></div>'}</div>`;
@@ -408,6 +432,9 @@ function pAjustes() {
       <label class="f" for="ant">Antecedência mínima<select id="ant" data-ch="conf" data-k="antecedencia">${[0, 1, 2, 3, 4, 12, 24].map(v => `<option value="${v}" ${conf.antecedencia == v ? 'selected' : ''}>${v ? v + ' h' : 'nenhuma'}</option>`).join('')}</select></label>
       <label class="f" for="rsob">Retorno da sobrancelha (dias)<input id="rsob" type="number" min="7" max="90" data-ch="conf" data-k="retorno_sob" value="${conf.retorno_sob}"></label>
       <label class="f" for="meta">Meta do mês (R$)<input id="meta" type="number" min="0" step="50" data-ch="conf" data-k="meta" value="${+conf.meta}"></label></div></div>
+    <div class="box"><h3>Fidelidade</h3><button class="sw2" role="switch" data-act="fidon" aria-checked="${conf.fid_on}"><span class="trk"></span>Cartão fidelidade ligado</button>
+      ${conf.fid_on ? `<div class="g2"><label class="f" for="fmeta">A cada quantos atendimentos<select id="fmeta" data-ch="conf" data-k="fid_meta">${[5, 6, 8, 10, 12, 15].map(v => `<option value="${v}" ${conf.fid_meta == v ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+      <label class="f" for="fpre">Prêmio<input id="fpre" type="text" maxlength="60" data-ch="conf" data-k="fid_premio" value="${esc(conf.fid_premio)}"></label></div>` : ''}</div>
     <div class="box"><h3>Sinal pelo Pix</h3><p class="hint" style="margin-top:-6px">Opcional. A cliente vê o valor e a sua chave antes de confirmar.</p>
       <button class="sw2" role="switch" data-act="sinal" aria-checked="${conf.sinal}"><span class="trk"></span>Pedir sinal</button>
       ${conf.sinal ? `<div class="g2"><label class="f" for="vs">Valor (R$)<input id="vs" type="number" min="0" step="5" data-ch="conf" data-k="valor_sinal" value="${+conf.valor_sinal}"></label><label class="f" for="ch">Chave Pix<input id="ch" type="text" data-ch="conf" data-k="chave_pix" value="${esc(conf.chave_pix || '')}"></label></div>` : ''}</div>
@@ -529,7 +556,7 @@ function renderSheet() {
     <button class="btn full" data-act="salvasenha">Salvar senha</button>`;
   } else if (sheet.t === 'editcli') {
     const c = C[sheet.id];
-    h = `<h2>Editar cliente</h2><label class="f" for="en">Nome<input id="en" type="text" data-ef="nome" value="${esc(sheet.nome ?? c.nome)}"></label><label class="f" for="et">WhatsApp<input id="et" type="tel" data-ef="tel" value="${esc(sheet.tel ?? c.tel)}"></label><button class="btn full" data-act="salvacli">Salvar</button>`;
+    h = `<h2>Editar cliente</h2><label class="f" for="en">Nome<input id="en" type="text" data-ef="nome" value="${esc(sheet.nome ?? c.nome)}"></label><label class="f" for="et">WhatsApp<input id="et" type="tel" data-ef="tel" value="${esc(sheet.tel ?? c.tel)}"></label><label class="f" for="enasc">Aniversário<input id="enasc" type="date" data-ef="nascimento" value="${esc(sheet.nascimento ?? c.nascimento ?? '')}"></label><button class="btn full" data-act="salvacli">Salvar</button>`;
   }
   $('sheet').innerHTML = `<div class="sheet"><div class="bg" data-act="fecha"></div><div class="pn" role="dialog" aria-modal="true">${h}<button class="close" data-act="fecha" aria-label="Fechar">✕</button></div></div>`;
   if (sheet.t === 'relatorio') desenharRelatorio();
@@ -612,11 +639,11 @@ document.addEventListener('click', async e => {
   else if (A === 'salvanovo') salvarNovo();
   else if (A === 'editcli') { sheet = { t: 'editcli', id: +D.id }; renderSheet(); }
   else if (A === 'salvacli') {
-    const c = C[sheet.id], nome = (sheet.nome ?? c.nome).trim(), tel = normTel(sheet.tel ?? c.tel);
+    const c = C[sheet.id], nome = (sheet.nome ?? c.nome).trim(), tel = normTel(sheet.tel ?? c.tel), nascimento = (sheet.nascimento ?? c.nascimento) || null;
     if (!nome || tel.length < 10) return R.toast('Nome e WhatsApp com DDD');
-    const { error } = await sb.from('clientes').update({ nome, tel }).eq('id', c.id);
+    const { error } = await sb.from('clientes').update({ nome, tel, nascimento }).eq('id', c.id);
     if (error) return R.toast(/duplicate/.test(error.message) ? 'Já existe outra cliente com esse telefone.' : 'Não consegui salvar.');
-    Object.assign(c, { nome, tel }); sheet = null; render();
+    Object.assign(c, { nome, tel, nascimento }); sheet = null; render();
   }
   else if (A === 'espok') { await sb.from('espera').update({ atendido: true }).eq('id', +D.id); esp = esp.filter(x => x.id !== +D.id); render(); }
   else if (A === 'wday') { const P = { ...conf.padrao }; P[D.w] = (P[D.w] || []).length ? [] : [['09:00', '18:00']]; await salvarConf({ padrao: P }); render(); }
@@ -681,6 +708,12 @@ document.addEventListener('click', async e => {
     const site = { ...(conf.site || {}) }; site.galeria = [u, ...(site.galeria || [])].slice(0, 24); await salvarConf({ site }); R.toast('Foto colocada na galeria do site');
   }
   else if (A === 'verficha') { sheet = { t: 'verficha', id: +D.id }; renderSheet(); }
+  else if (A === 'cview') { cview = D.v; render(); }
+  else if (A === 'entregue') {
+    const c = C[+D.id], n = (c.premios || 0) + 1, { error } = await sb.from('clientes').update({ premios: n }).eq('id', c.id);
+    if (error) return R.toast('Não consegui salvar.'); c.premios = n; render(); R.toast('Prêmio marcado como entregue');
+  }
+  else if (A === 'fidon') { await salvarConf({ fid_on: !conf.fid_on }); render(); }
   else if (A === 'novadesp') { sheet = { t: 'despesa', descricao: '', valor: '', data: R.HI() }; renderSheet(); }
   else if (A === 'salvadesp') {
     const f = sheet, v = +String(f.valor).replace(',', '.');
@@ -725,7 +758,7 @@ document.addEventListener('change', async e => {
   const k = el.dataset.ch; if (!k) return;
   if (el.dataset.nf === 'data') { sheet.data = el.value; sheet.hora = ''; renderSheet(); return; }
   if (k === 'fx') { const P = { ...conf.padrao }, fx = P[el.dataset.w].map(x => [...x]); fx[+el.dataset.i][+el.dataset.k] = el.value; P[el.dataset.w] = fx; await salvarConf({ padrao: P }); render(); }
-  else if (k === 'conf') { const key = el.dataset.k, v = key === 'chave_pix' ? el.value : +el.value; await salvarConf({ [key]: v }); R.toast('Salvo'); render(); }
+  else if (k === 'conf') { const key = el.dataset.k, v = key === 'chave_pix' || key === 'fid_premio' ? el.value : +el.value; await salvarConf({ [key]: v }); R.toast('Salvo'); render(); }
   else if (k === 'svc') { const s = S[el.dataset.id], v = +el.value; if (!(v >= 0)) return; s[el.dataset.k] = v; const { error } = await sb.from('servicos').update({ [el.dataset.k]: v }).eq('id', s.id); R.toast(error ? 'Não consegui salvar.' : 'Salvo'); }
 });
 document.addEventListener('change', e => { if (e.target.dataset.nf === 'data') { sheet.data = e.target.value; sheet.hora = ''; renderSheet(); } });
