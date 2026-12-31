@@ -38,7 +38,8 @@ body{background-image:radial-gradient(ellipse 80% 45% at 25% 0%,#3A2C1C 0%,trans
 .prog{display:flex;gap:6px}.prog span{flex:1;height:4px;border-radius:4px;background:var(--line)}.prog span.on{background:var(--acc)}
 .bbody{padding:18px 22px;display:flex;flex-direction:column;gap:16px}
 .bfoot{border-top:1px solid var(--line);padding:14px 22px calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:12px;align-items:center;background:var(--bg2)}
-.bfoot .sum{flex:1;font-size:13px;color:var(--mute);line-height:1.3}
+.bfoot .sum{flex:1;font-size:13px;color:var(--mute);line-height:1.3;min-width:72px}
+.bfoot .btn{white-space:nowrap;flex:none}
 .bfoot .sum b{display:block;color:var(--ink);font-size:16px;font-weight:500}
 .svcs{display:flex;flex-direction:column;gap:8px}
 .wel{background:var(--soft);border:1px solid rgba(201,164,92,.45);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;font-size:15px}
@@ -143,7 +144,7 @@ function render() {
   let body = '', foot = '';
   if (b.step === 1) { body = stepRecog() + stepSvcs(); foot = rodape('Escolher horário', !b.svcs.length, false); }
   else if (b.step === 2) { body = stepDia(); foot = rodape('Continuar', !b.hora, true); }
-  else if (b.step === 3) { body = stepDados(); foot = rodape(b.enviando ? 'Enviando…' : 'Confirmar agendamento', b.enviando || !(b.nome.trim() && normTel(b.tel).length >= 10), true); }
+  else if (b.step === 3) { body = stepDados(); foot = rodape(b.enviando ? 'Enviando…' : 'Confirmar', b.enviando || !(b.nome.trim() && normTel(b.tel).length >= 10), true); }
   else body = stepFim();
   $('book').innerHTML = head + `<div class="bbody">${body}</div>` + foot;
 }
