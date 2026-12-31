@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ficha de cuidados · Renata Reis Beauty</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0F0D0C">
+<link rel="icon" href="/img/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500&family=Pinyon+Script&family=Rubik:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/style.css">
+<style>
+.wrap{max-width:520px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 18px 40px;display:flex;flex-direction:column;gap:16px}
+.top{text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+.top .sc{font-family:"Pinyon Script",cursive;font-size:32px;color:var(--acc-txt);line-height:1.1}
+.top h1{font-size:30px}
+.q{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+.q:first-child{border-top:0;padding-top:0}
+.q p{font-size:15px}
+.sim{display:flex;gap:8px}
+.sim .chip{min-width:72px}
+.cuid{margin:0;padding-left:20px;font-size:14px;color:var(--mute);display:flex;flex-direction:column;gap:6px}
+.ass{position:relative;border:1px dashed var(--line);border-radius:16px;background:var(--raise);touch-action:none}
+.ass canvas{display:block;width:100%;height:150px}
+.ass button{position:absolute;top:8px;right:8px}
+.chk{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.45}
+.chk input{width:22px;height:22px;accent-color:var(--acc);flex:none;margin-top:1px}
+</style>
+</head>
+<body>
+<main class="wrap" id="root"><div class="load">Carregando…</div></main>
+<script src="/supabase.min.js"></script>
+<script src="/config.js"></script>
+<script src="/core.js"></script>
+<script>
+{
+const R = window.RR, { esc, nomeDia, cap } = R, $ = id => document.getElementById(id);
+const token = new URLSearchParams(location.search).get('t') || '';
+const Q = [
+  ['alergia', 'Tem alergia a cola, esmalte, látex ou algum cosmético?'],
+  ['lente', 'Usa lente de contato?'],
+  ['cirurgia', 'Fez cirurgia ou tratamento nos olhos nos últimos 6 meses?'],
+  ['irritacao', 'Está com irritação, conjuntivite ou terçol agora?'],
+  ['gestante', 'Está grávida ou amamentando?']
+];
+const resp = {}; let obs = '', nome = '', aceite = false, assinou = false, info = null, enviando = false;
+const topo = sub => `<div class="top"><span class="sc">Renata Reis Beauty</span><h1>Ficha de cuidados</h1>${sub ? `<p class="mute" style="font-size:14px">${sub}</p>` : ''}</div>`;
+
+function tela() {
+  const pronto = Q.every(([k]) => resp[k]) && nome.trim().length >= 2 && aceite && assinou;
+  $('root').innerHTML = topo(`Oi, ${esc(info.nome)}! Antes do seu atendimento (${esc(info.servicos || '')}, ${esc(nomeDia(info.data))} às ${String(info.hora).slice(0, 5)}). Leva 1 minuto.`) +
+  (info.feita ? '<p class="ok" style="text-align:center;font-size:14px">Você já preencheu esta ficha. Se enviar de novo, ela é atualizada.</p>' : '') +
+  `<div class="box">${Q.map(([k, t]) => `<div class="q"><p>${t}</p><div class="sim"><button class="chip" data-r="${k}" data-v="nao" aria-pressed="${resp[k] === 'nao'}">Não</button><button class="chip" data-r="${k}" data-v="sim" aria-pressed="${resp[k] === 'sim'}">Sim</button></div></div>`).join('')}
+    <label class="f" for="obs">Alguma outra coisa que a Renata precisa saber? (opcional)<textarea id="obs" maxlength="400">${esc(obs)}</textarea></label></div>
+  <div class="box"><h3 style="font-size:20px">Cuidados depois dos cílios</h3><ul class="cuid">
+    <li>Não molhar os cílios nas primeiras 24 horas.</li><li>Não usar demaquilante oleoso nem rímel nos fios.</li>
+    <li>Não esfregar os olhos nem puxar os fios.</li><li>Lavar com espuma própria e pentear com a escovinha todos os dias.</li>
+    <li>Fazer a manutenção no prazo combinado.</li></ul></div>
+  <label class="chk"><input type="checkbox" id="ac" ${aceite ? 'checked' : ''}>Li os cuidados e autorizo o procedimento. As informações acima são verdadeiras.</label>
+  <label class="f" for="nm">Nome completo<input id="nm" type="text" autocomplete="name" maxlength="80" value="${esc(nome)}"></label>
+  <div><p class="hint" style="margin-bottom:6px">Assine com o dedo</p><div class="ass"><canvas id="cv" width="900" height="300" aria-label="Espaço para assinatura"></canvas><button class="btn ghost sm" id="limpa" type="button">Limpar</button></div></div>
+  <button class="btn full" id="env" ${pronto && !enviando ? '' : 'disabled'}>${enviando ? 'Enviando…' : 'Enviar ficha'}</button>`;
+  assinatura();
+}
+let traco = null;
+function assinatura() {
+  const cv = $('cv'), x = cv.getContext('2d');
+  if (traco) { const im = new Image(); im.onload = () => x.drawImage(im, 0, 0); im.src = traco; }
+  x.lineWidth = 5; x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#F6F1E9';
+  let des = false;
+  const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+  cv.addEventListener('pointerdown', e => { des = true; cv.setPointerCapture(e.pointerId); x.beginPath(); x.moveTo(...pt(e)); });
+  cv.addEventListener('pointermove', e => { if (!des) return; x.lineTo(...pt(e)); x.stroke(); });
+  const fim = () => { if (!des) return; des = false; traco = cv.toDataURL('image/png'); if (!assinou) { assinou = true; atualizaBotao(); } };
+  cv.addEventListener('pointerup', fim); cv.addEventListener('pointercancel', fim);
+  $('limpa').addEventListener('click', () => { x.clearRect(0, 0, cv.width, cv.height); traco = null; assinou = false; atualizaBotao(); });
+}
+function atualizaBotao() { const b = $('env'); if (b) b.disabled = enviando || !(Q.every(([k]) => resp[k]) && nome.trim().length >= 2 && aceite && assinou); }
+
+document.addEventListener('click', async e => {
+  const c = e.target.closest('[data-r]');
+  if (c) { resp[c.dataset.r] = c.dataset.v; c.parentNode.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', b === c)); atualizaBotao(); return; }
+  if (e.target.id === 'env') {
+    enviando = true; atualizaBotao(); e.target.textContent = 'Enviando…';
+    const respostas = { ...resp, obs: obs.trim() };
+    const { error } = await R.sb.rpc('enviar_ficha', { p_token: token, p_respostas: respostas, p_nome: nome.trim(), p_assinatura: traco });
+    enviando = false;
+    if (error) { R.toast('Não consegui enviar. Tente de novo.'); atualizaBotao(); e.target.textContent = 'Enviar ficha'; return; }
+    $('root').innerHTML = topo('') + `<div class="box" style="text-align:center;align-items:center"><h3>Ficha enviada!</h3><p class="mute">Obrigada, ${esc(info.nome)}. A Renata já recebeu. Até ${esc(nomeDia(info.data))}!</p></div>`;
+  }
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'obs') obs = e.target.value;
+  else if (e.target.id === 'nm') { nome = e.target.value; atualizaBotao(); }
+});
+document.addEventListener('change', e => { if (e.target.id === 'ac') { aceite = e.target.checked; atualizaBotao(); } });
+
+(async () => {
+  const { data, error } = token.length >= 12 ? await R.sb.rpc('ficha_info', { p_token: token }) : { data: null };
+  if (error || !data) { $('root').innerHTML = topo('') + '<div class="empty"><b>Link inválido ou expirado.</b><span class="mute">Peça um link novo para a Renata no WhatsApp.</span></div>'; return; }
+  info = data; tela();
+})();
+}
+</script>
+</body>
+</html>

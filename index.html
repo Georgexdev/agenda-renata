@@ -177,6 +177,7 @@ function stepFim() {
   const msg = `Oi Renata! Acabei de agendar pelo site:\n${a.svcs.map(s => S[s].nome).join(' + ')}\n${cap(nomeDia(a.data))} (${ddmm(a.data)}), às ${a.hora}\nNome: ${a.nome}\nCódigo: ${cod}`;
   return `<div class="ticket"><div class="t1"><span class="mute" style="font-size:14px">Aguardando a confirmação da Renata</span><h3>${esc(cap(nomeDia(a.data)))}</h3><span style="font-size:20px;font-weight:500">${a.hora} – ${th(tm(a.hora) + a.dur)}</span><span class="mute">${a.svcs.map(s => esc(S[s].nome)).join(' + ')}</span></div>
   <div class="t2"><span>${cod}</span><span>${brl(a.valor)}</span><span>${esc(a.nome)}</span></div></div>
+  ${a.svcs.some(s => S[s].cat === 'Cílios' || S[s].cat === 'Manutenção') && a.token ? `<a class="btn ghost full" href="/ficha?t=${esc(a.token)}">Preencher a ficha de cuidados (1 min)</a>` : ''}
   <p class="hint">A Renata já recebeu o aviso do seu pedido. Assim que ela confirmar, você recebe a mensagem no WhatsApp.</p>
   <a class="btn wa full" href="${R.wa(R.cfg.RENATA_WHATSAPP, msg)}" target="_blank" rel="noopener">${R.WAI}Mandar mensagem para a Renata</a>
   <button class="btn ghost full" data-act="nova">Fazer outro agendamento</button>`;
@@ -199,7 +200,7 @@ async function confirmar() {
     const m = /ocupado|indispon/i.test(error.message) ? 'Esse horário acabou de ser ocupado. Escolha outro.' : /limite/i.test(error.message) ? 'Você já tem pedidos aguardando. Fale com a Renata no WhatsApp.' : 'Não consegui enviar agora. Tente de novo em instantes.';
     R.toast(m); await carregar().catch(() => {}); if (/ocupado|indispon/i.test(error.message)) { b.step = 2; b.hora = null; } render(); return;
   }
-  b.feito = { id: data, data: b.data, hora: b.hora, svcs: [...b.svcs], dur: totDur(), valor: totVal(), nome: b.nome.trim() };
+  b.feito = { id: data.id, token: data.token, sinal: data.sinal, valorSinal: data.valor_sinal, pix: data.chave_pix, data: b.data, hora: b.hora, svcs: [...b.svcs], dur: totDur(), valor: totVal(), nome: b.nome.trim() };
   ocup.push({ data: b.data, hora: b.hora, dur: totDur() });
   b.step = 4; render(); renderLive(); $('book').scrollIntoView({ block: 'start', behavior: 'smooth' });
 }

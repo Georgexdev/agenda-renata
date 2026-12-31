@@ -263,6 +263,7 @@ function pClientes() {
       <div class="acts"><button class="btn sm" data-act="novo" data-c="${c.id}">Novo agendamento</button><button class="btn ghost sm" data-act="editcli" data-id="${c.id}">Editar nome ou telefone</button></div>
       <div class="stack" style="gap:10px"><div class="ph" style="margin:0;align-items:center"><h3 style="font-size:18px">Fotos</h3><span class="acts"><label class="btn ghost sm">+ Antes<input type="file" accept="image/*" data-up="antes" data-c="${c.id}"></label><label class="btn ghost sm">+ Depois<input type="file" accept="image/*" data-up="depois" data-c="${c.id}"></label></span></div>
         ${(() => { const l = fotos.filter(f => f.cliente_id === c.id); return l.length ? fotoGrid(l) : '<p class="mute" style="font-size:14px">Nenhuma foto ainda. Elas ficam guardadas só aqui no painel.</p>'; })()}</div>
+      ${(() => { const l = fichas.filter(x => x.cliente_id === c.id); return l.length ? `<div class="hist"><h3 style="font-size:18px;margin-bottom:6px">Fichas de cuidados</h3>${l.map(x => `<div><span>${ddmm(x.criado.slice(0, 10))}/${x.criado.slice(2, 4)}${Object.entries(x.respostas).some(([k, v]) => v === 'sim') ? ' · <span class="gold">tem observações</span>' : ''}</span><button class="lnk" data-act="verficha" data-id="${x.id}">Ver</button></div>`).join('')}</div>` : ''; })()}
       <div class="hist"><h3 style="font-size:18px;margin-bottom:6px">Histórico</h3>${h.map(a => `<div><span>${ddmm(a.data)}/${a.data.slice(2, 4)} · ${esc(nomeSvcs(a))}</span><span class="mute">${a.status === 'feito' ? brl(val(a)) : STL[a.status]}</span></div>`).join('') || '<p class="mute">Sem atendimentos ainda.</p>'}</div></div>`;
   }
   return `<div class="ph"><h1>Clientes</h1><span class="mute">${cli.length} no cadastro</span></div>
@@ -438,6 +439,9 @@ function renderSheet() {
     </div>
     ${(a.status === 'novo' || a.status === 'confirmado') && fut ? `<button class="btn ghost sm" style="align-self:flex-start" data-act="remarcar" data-id="${a.id}">Remarcar horário</button>` : ''}
     ${a.status === 'confirmado' && fut ? `<button class="lnk bad" style="align-self:flex-start;color:var(--bad)" data-act="st" data-id="${a.id}" data-s="cancelado">Cancelar este horário</button>` : ''}
+    ${(() => { const fi = fichas.find(x => x.agendamento_id === a.id); if (fi) return `<button class="btn ghost sm" style="align-self:flex-start" data-act="verficha" data-id="${fi.id}"><span class="ok">✓</span> Ficha de cuidados preenchida</button>`;
+      if (a.status !== 'novo' && a.status !== 'confirmado') return '';
+      return waBtn(c.tel, `Oi ${primeiro(c.nome)}! Antes do seu horário, preenche essa fichinha de cuidados? Leva 1 minuto: ${location.origin}/ficha?t=${a.token}`, 'Enviar ficha de cuidados'); })()}
     <button class="lnk" style="align-self:flex-start" data-act="ficha" data-id="${c.id}">Ver ficha da cliente</button>`;
   } else if (sheet.t === 'novo') {
     const f = sheet, dur = f.svcs.reduce((n, s) => n + (S[s]?.dur || 0), 0), val = f.svcs.reduce((n, s) => n + +(S[s]?.preco || 0), 0);
@@ -503,6 +507,15 @@ function renderSheet() {
     h = `<h2>${esc(c.nome)}</h2><p class="mute">${f.tipo === 'antes' ? 'Antes' : 'Depois'} · ${ddmm(f.criado.slice(0, 10))}/${f.criado.slice(2, 4)}</p>
     <img data-path="${esc(f.path)}" alt="Foto ${f.tipo}" style="width:100%;border-radius:16px;background:var(--raise);min-height:200px;object-fit:contain">
     <div class="acts"><button class="btn sm" data-act="fotosite" data-id="${f.id}">Usar na galeria do site</button><button class="btn ghost sm" style="color:var(--bad);border-color:var(--bad)" data-act="rmfoto" data-id="${f.id}">Apagar foto</button></div>`;
+  } else if (sheet.t === 'verficha') {
+    const fi = fichas.find(x => x.id === sheet.id), r = fi.respostas || {};
+    const P = { alergia: 'Alergia a cola, esmalte, látex ou cosméticos', lente: 'Usa lente de contato', cirurgia: 'Cirurgia ou tratamento nos olhos (6 meses)', irritacao: 'Irritação, conjuntivite ou terçol', gestante: 'Grávida ou amamentando' };
+    h = `<h2>Ficha de cuidados</h2><p class="mute">${esc(fi.nome)} · ${ddmm(fi.criado.slice(0, 10))}/${fi.criado.slice(2, 4)}</p>
+    <div class="hist">${Object.entries(P).map(([k, l]) => `<div><span>${l}</span><b class="${r[k] === 'sim' ? 'bad' : 'ok'}">${r[k] === 'sim' ? 'Sim' : 'Não'}</b></div>`).join('')}</div>
+    ${r.obs ? `<p><b>Observação:</b> ${esc(r.obs)}</p>` : ''}
+    <p class="hint">Leu os cuidados e autorizou o procedimento. Assinatura:</p>
+    <div style="background:var(--raise);border-radius:14px;min-height:110px;display:grid;place-items:center">${sheet.ass ? `<img src="${sheet.ass}" alt="Assinatura de ${esc(fi.nome)}" style="width:100%">` : '<span class="mute">Carregando assinatura…</span>'}</div>`;
+    if (!sheet.ass) sb.from('fichas').select('assinatura').eq('id', fi.id).single().then(({ data }) => { if (sheet && sheet.t === 'verficha' && data) { sheet.ass = data.assinatura; renderSheet(); } });
   } else if (sheet.t === 'despesa') {
     h = `<h2>Lançar gasto</h2>
     <label class="f" for="dd">Descrição<input id="dd" type="text" maxlength="80" data-df="descricao" value="${esc(sheet.descricao)}" placeholder="Henna, cola, fios…"></label>
@@ -667,6 +680,7 @@ document.addEventListener('click', async e => {
     const u = await subirSite(dl.data); if (!u) return;
     const site = { ...(conf.site || {}) }; site.galeria = [u, ...(site.galeria || [])].slice(0, 24); await salvarConf({ site }); R.toast('Foto colocada na galeria do site');
   }
+  else if (A === 'verficha') { sheet = { t: 'verficha', id: +D.id }; renderSheet(); }
   else if (A === 'novadesp') { sheet = { t: 'despesa', descricao: '', valor: '', data: R.HI() }; renderSheet(); }
   else if (A === 'salvadesp') {
     const f = sheet, v = +String(f.valor).replace(',', '.');
@@ -740,7 +754,8 @@ async function iniciar() {
   sb.channel('mudancas').on('postgres_changes', { event: '*', schema: 'public', table: 'agendamentos' }, async p => {
     await carregar().catch(() => {}); render();
     if (p.eventType === 'INSERT' && p.new.origem === 'site') R.toast('Novo pedido pelo site', ['Ver', 'vernovos']);
-  }).on('postgres_changes', { event: '*', schema: 'public', table: 'espera' }, async () => { await carregar().catch(() => {}); render(); }).subscribe();
+  }).on('postgres_changes', { event: '*', schema: 'public', table: 'espera' }, async () => { await carregar().catch(() => {}); render(); })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'fichas' }, async () => { await carregar().catch(() => {}); render(); R.toast('Uma cliente preencheu a ficha de cuidados'); }).subscribe();
   document.addEventListener('visibilitychange', async () => { if (!document.hidden) { await carregar().catch(() => {}); render(); } });
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/painel/sw.js', { scope: '/painel/' });

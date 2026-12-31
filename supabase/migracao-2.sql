@@ -185,3 +185,8 @@ grant execute on function public.agendar(text, text, date, time, text[], text), 
 -- ---------- aviso da véspera às 18h de Salvador (21h UTC) ----------
 select cron.unschedule('aviso-vespera') where exists (select 1 from cron.job where jobname = 'aviso-vespera');
 select cron.schedule('aviso-vespera', '0 21 * * *', $$ select public.chamar_notify('{"tipo":"vespera"}'::jsonb) $$);
+
+-- o painel fica sabendo na hora quando a cliente envia a ficha
+do $$ begin
+  begin alter publication supabase_realtime add table public.fichas; exception when others then null; end;
+end $$;
